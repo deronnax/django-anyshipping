@@ -1,0 +1,148 @@
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "anyshipping"
+version = "0.1.0.dev0"
+description = "Provider-independent, typed parcel shipping interface (quotes, explicit purchase, documents, tracking) with optional Django glue."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "anyshipping contributors" }]
+keywords = ["shipping", "parcel", "labels", "tracking", "easypost", "shippo", "ship24", "django"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Framework :: Django",
+    "Framework :: Pydantic :: 2",
+    "Typing :: Typed",
+]
+dependencies = ["pydantic>=2.8,<3"]
+
+[project.optional-dependencies]
+http = ["httpx>=0.27,<1"]
+easypost = ["httpx>=0.27,<1"]
+shippo = ["httpx>=0.27,<1"]
+ship24 = ["httpx>=0.27,<1"]
+django = ["django>=5.2"]
+all = ["httpx>=0.27,<1", "django>=5.2"]
+# Django Tasks integration (anyshipping.contrib.django.tasks) additionally needs Django >= 6.0.
+
+[project.entry-points."anyshipping.shipping_backends"]
+fake = "anyshipping.backends.fake:FakeShippingBackend"
+easypost = "anyshipping.backends.easypost:EasyPostBackend"
+shippo = "anyshipping.backends.shippo:ShippoBackend"
+
+[project.entry-points."anyshipping.tracking_backends"]
+fake = "anyshipping.tracking.fake:FakeTrackingBackend"
+ship24 = "anyshipping.tracking.ship24:Ship24Backend"
+
+[dependency-groups]
+test = [
+    "pytest>=8.3",
+    "pytest-asyncio>=1.0",
+    "pytest-socket>=0.7",
+    "pytest-cov>=6",
+    "hypothesis>=6.100",
+]
+lint = [
+    "mypy>=1.13",
+    "ruff>=0.8",
+    "django-stubs>=5.2",
+    "twine>=6",
+]
+dev = [{ include-group = "test" }, { include-group = "lint" }]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "C4", "SIM", "RUF", "PT", "TID", "N", "PL", "PERF"]
+ignore = [
+    "PLR0911", "PLR0912", "PLR0913", "PLR2004", "PLR0915",
+    "N818",     # exception names are fixed by the public API specification
+    "PLC0415",  # provider/framework imports are deliberately lazy
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR2004"]
+"src/anyshipping/testing/contracts.py" = ["S101"]
+"scripts/**" = ["S314"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"requests".msg = "Use httpx through anyshipping.transport."
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["pytest_socket"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    # Socket guard (pytest-socket): only loopback connections are permitted. asyncio needs a
+    # local socket pair for its event loop (AF_INET loopback on Windows); everything else,
+    # including any external host, is blocked. See tests/unit/test_network_guard.py.
+    "--allow-hosts=127.0.0.1,::1",
+    "-m", "not sandbox",
+    "-ra",
+]
+xfail_strict = true
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "unit: fast, isolated tests of core logic",
+    "contract: generic backend conformance tests",
+    "provider: provider protocol tests against synthetic, documented-shape fixtures",
+    "integration: cross-component tests (still offline)",
+    "sandbox: opt-in tests against a real provider sandbox; never run by default or in CI",
+    "django: tests requiring Django",
+]
+filterwarnings = [
+    "error",
+    # pytest-socket warns right before raising SocketConnectBlockedError; keep the exception.
+    "ignore:A test tried to use socket:UserWarning",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["anyshipping"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+    "\\.\\.\\.$",
+]

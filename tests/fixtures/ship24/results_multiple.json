@@ -1,0 +1,239 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Ship24 Tracking API v1 (OpenAPI info.version 1.0.0)",
+    "source": "https://docs.ship24.com/trackers ; https://docs.ship24.com/getting-started/",
+    "checked": "2026-12-09",
+    "negative": "tracking number is not unique"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "data": {
+      "trackings": [
+        {
+          "tracker": {
+            "trackerId": "trk-synthetic-1",
+            "trackingNumber": "SYNTH24000001",
+            "shipmentReference": null,
+            "clientTrackerId": null,
+            "isSubscribed": true,
+            "isTracked": true,
+            "createdAt": "2026-01-04T10:00:00.000Z",
+            "courierCode": [
+              "synthetic-post"
+            ]
+          },
+          "shipment": {
+            "shipmentId": "s-synthetic-1",
+            "statusCode": "transit_departure",
+            "statusCategory": "transit",
+            "statusMilestone": "in_transit",
+            "originCountryCode": "FR",
+            "destinationCountryCode": "DE",
+            "delivery": {
+              "estimatedDeliveryDate": "2026-01-08T00:00:00.000Z",
+              "service": null,
+              "signedBy": null
+            },
+            "trackingNumbers": [
+              {
+                "tn": "SYNTH24000001"
+              }
+            ],
+            "recipient": {
+              "name": null
+            }
+          },
+          "events": [
+            {
+              "eventId": "evt-4",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Departed synthetic hub",
+              "occurrenceDatetime": "2026-01-06T08:15:00+02:00",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "transit_departure",
+              "statusCategory": "transit",
+              "statusMilestone": "in_transit"
+            },
+            {
+              "eventId": "evt-3",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Handed over",
+              "occurrenceDatetime": "2026-01-05T17:30:00",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "transit_handover",
+              "statusCategory": "transit",
+              "statusMilestone": "in_transit"
+            },
+            {
+              "eventId": "evt-3",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Handed over",
+              "occurrenceDatetime": "2026-01-05T17:30:00",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "transit_handover",
+              "statusCategory": "transit",
+              "statusMilestone": "in_transit"
+            },
+            {
+              "eventId": "evt-2",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Shipment information received",
+              "occurrenceDatetime": "2026-01-05T09:00:00.000Z",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "data_order_created",
+              "statusCategory": "data",
+              "statusMilestone": "info_received"
+            },
+            {
+              "eventId": "evt-1",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Order registered",
+              "occurrenceDatetime": "2026-01-04",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": null,
+              "statusCategory": null,
+              "statusMilestone": "info_received"
+            }
+          ],
+          "statistics": {
+            "timestamps": {}
+          }
+        },
+        {
+          "tracker": {
+            "trackerId": "trk-synthetic-2",
+            "trackingNumber": "SYNTH24000001",
+            "shipmentReference": null,
+            "clientTrackerId": null,
+            "isSubscribed": true,
+            "isTracked": true,
+            "createdAt": "2026-01-04T10:00:00.000Z",
+            "courierCode": [
+              "synthetic-post"
+            ]
+          },
+          "shipment": {
+            "shipmentId": "s-synthetic-1",
+            "statusCode": "transit_departure",
+            "statusCategory": "transit",
+            "statusMilestone": "in_transit",
+            "originCountryCode": "FR",
+            "destinationCountryCode": "DE",
+            "delivery": {
+              "estimatedDeliveryDate": "2026-01-08T00:00:00.000Z",
+              "service": null,
+              "signedBy": null
+            },
+            "trackingNumbers": [
+              {
+                "tn": "SYNTH24000001"
+              }
+            ],
+            "recipient": {
+              "name": null
+            }
+          },
+          "events": [
+            {
+              "eventId": "evt-4",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Departed synthetic hub",
+              "occurrenceDatetime": "2026-01-06T08:15:00+02:00",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "transit_departure",
+              "statusCategory": "transit",
+              "statusMilestone": "in_transit"
+            },
+            {
+              "eventId": "evt-3",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Handed over",
+              "occurrenceDatetime": "2026-01-05T17:30:00",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "transit_handover",
+              "statusCategory": "transit",
+              "statusMilestone": "in_transit"
+            },
+            {
+              "eventId": "evt-3",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Handed over",
+              "occurrenceDatetime": "2026-01-05T17:30:00",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "transit_handover",
+              "statusCategory": "transit",
+              "statusMilestone": "in_transit"
+            },
+            {
+              "eventId": "evt-2",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Shipment information received",
+              "occurrenceDatetime": "2026-01-05T09:00:00.000Z",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": "data_order_created",
+              "statusCategory": "data",
+              "statusMilestone": "info_received"
+            },
+            {
+              "eventId": "evt-1",
+              "trackingNumber": "SYNTH24000001",
+              "eventTrackingNumber": "SYNTH24000001",
+              "status": "Order registered",
+              "occurrenceDatetime": "2026-01-04",
+              "order": null,
+              "location": "Synthetic Hub",
+              "sourceCode": "synthetic",
+              "courierCode": "synthetic-post",
+              "statusCode": null,
+              "statusCategory": null,
+              "statusMilestone": "info_received"
+            }
+          ],
+          "statistics": {
+            "timestamps": {}
+          }
+        }
+      ]
+    }
+  }
+}

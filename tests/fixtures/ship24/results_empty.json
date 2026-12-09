@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Ship24 Tracking API v1 (OpenAPI info.version 1.0.0)",
+    "source": "https://docs.ship24.com/trackers ; https://docs.ship24.com/getting-started/",
+    "checked": "2026-12-09",
+    "negative": "no tracker for this number"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "data": {
+      "trackings": []
+    }
+  }
+}

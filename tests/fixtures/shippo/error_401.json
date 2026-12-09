@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Shippo API, SHIPPO-API-VERSION 2018-02-08",
+    "source": "https://docs.goshippo.com/api-concepts/apihttp-status-codes.md",
+    "checked": "2026-12-09",
+    "negative": "bad token"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Token does not exist"
+  }
+}

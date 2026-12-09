@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Shippo API, SHIPPO-API-VERSION 2018-02-08",
+    "source": "https://docs.goshippo.com/billing-and-invoices/refunding-labels.md",
+    "checked": "2026-12-09"
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "object_id": "rf_shippo_1",
+    "status": "QUEUED",
+    "transaction": "tx_shippo_1",
+    "test": true
+  }
+}

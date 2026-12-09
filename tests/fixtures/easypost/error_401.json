@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "EasyPost API v2",
+    "source": "https://docs.easypost.com/docs/errors",
+    "checked": "2026-12-09",
+    "negative": "bad key"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "APIKEY.INACTIVE",
+      "message": "Synthetic: this api key is no longer active.",
+      "errors": []
+    }
+  }
+}

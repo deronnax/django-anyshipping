@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Shippo API, SHIPPO-API-VERSION 2018-02-08",
+    "source": "https://docs.goshippo.com/docs/guides_general/generate_shipping_label/ ; field names per official shippo-python-sdk 3.9.0 models",
+    "checked": "2026-12-09"
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "object_id": "tx_shippo_1",
+    "object_state": "VALID",
+    "status": "SUCCESS",
+    "test": true,
+    "rate": "rate_shippo_1",
+    "tracking_number": "SYNTH000000001",
+    "tracking_status": "UNKNOWN",
+    "tracking_url_provider": "https://tracking.example.invalid/SYNTH000000001",
+    "label_url": "https://files.example.invalid/shippo/label.pdf",
+    "label_file_type": "PDF_4x6",
+    "commercial_invoice_url": null,
+    "messages": [],
+    "eta": null
+  }
+}

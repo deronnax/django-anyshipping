@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Ship24 Tracking API v1 (OpenAPI info.version 1.0.0)",
+    "source": "https://docs.ship24.com/rate-limiter",
+    "negative": "plain-text 429"
+  },
+  "status": 429,
+  "headers": {
+    "content-type": "text/plain",
+    "retry-after": "2"
+  },
+  "raw": "Too many requests, please try again later."
+}

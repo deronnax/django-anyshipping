@@ -1,0 +1,61 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "EasyPost API v2",
+    "source": "https://docs.easypost.com/docs/shipments",
+    "checked": "2026-12-09"
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "shp_synthetic_1",
+    "object": "Shipment",
+    "mode": "test",
+    "created_at": "2026-01-05T12:00:00Z",
+    "to_address": {
+      "id": "adr_synthetic_to",
+      "object": "Address",
+      "mode": "test",
+      "name": "合成 受取人",
+      "street1": "架空町1-2-3",
+      "city": "東京都",
+      "zip": "100-0000",
+      "country": "JP"
+    },
+    "from_address": {
+      "id": "adr_synthetic_from",
+      "object": "Address",
+      "mode": "test",
+      "name": "Synthetic Warehouse",
+      "street1": "100 Example Street",
+      "street2": "Suite 0",
+      "city": "Example City",
+      "state": "CA",
+      "zip": "90000",
+      "country": "US"
+    },
+    "parcel": {
+      "id": "prcl_synthetic",
+      "object": "Parcel",
+      "mode": "test",
+      "weight": 30.0,
+      "length": 9.9,
+      "width": 7.1,
+      "height": 2.4
+    },
+    "customs_info": null,
+    "rates": [],
+    "selected_rate": null,
+    "postage_label": null,
+    "messages": [],
+    "forms": [],
+    "tracking_code": null,
+    "tracker": null,
+    "status": "unknown",
+    "refund_status": null,
+    "reference": "order-0002",
+    "fees": []
+  }
+}

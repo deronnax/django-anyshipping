@@ -1,0 +1,51 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Shippo API, SHIPPO-API-VERSION 2018-02-08",
+    "source": "https://docs.goshippo.com/docs/guides_general/generate_shipping_label/ ; field names per official shippo-python-sdk 3.9.0 models",
+    "checked": "2026-12-09"
+  },
+  "status": 201,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "object_id": "shp_shippo_1",
+    "status": "SUCCESS",
+    "test": true,
+    "rates": [
+      {
+        "object_id": "rate_shippo_1",
+        "amount": "8.10",
+        "currency": "EUR",
+        "provider": "Synthetic Post",
+        "servicelevel": {
+          "name": "Standard",
+          "token": "synthetic_standard"
+        },
+        "estimated_days": 2,
+        "duration_terms": "Delivery in 2 days (synthetic).",
+        "attributes": [],
+        "messages": [],
+        "test": true
+      },
+      {
+        "object_id": "rate_shippo_2",
+        "amount": "15.90",
+        "currency": "EUR",
+        "provider": "Synthetic Post",
+        "servicelevel": {
+          "name": "Express",
+          "token": "synthetic_express"
+        },
+        "estimated_days": 1,
+        "messages": [],
+        "test": true
+      }
+    ],
+    "messages": [],
+    "parcels": [],
+    "address_from": {},
+    "address_to": {}
+  }
+}

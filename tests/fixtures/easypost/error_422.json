@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "EasyPost API v2",
+    "source": "https://docs.easypost.com/docs/errors",
+    "checked": "2026-12-09",
+    "negative": "validation error"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "SHIPMENT.INVALID_PARAMS",
+      "message": "Synthetic: unable to create shipment, one or more parameters were invalid.",
+      "errors": [
+        {
+          "field": "to_address.zip",
+          "message": "Synthetic invalid value",
+          "suggestion": null
+        },
+        "Synthetic plain string error"
+      ]
+    }
+  }
+}
