@@ -392,3 +392,12 @@ async def test_document_fetch_is_allow_listed(mode: str) -> None:
     allowed = frozenset({"files.example.invalid", "redirect.example.invalid"})
     with pytest.raises(ProviderUnavailable):
         await fetch("https://redirect.example.invalid/l.pdf")
+
+
+@MODES
+async def test_transport_errors_are_chained_without_secrets(mode: str) -> None:
+    tr, _ = make(responses(httpx.ReadTimeout("slow")), mode)
+    with pytest.raises(OperationOutcomeUnknown) as info:
+        await send(tr, BUY, mode)
+    assert isinstance(info.value.__cause__, httpx.ReadTimeout)
+    assert "sk_secret" not in str(info.value) and "sk_secret" not in repr(info.value.__cause__)

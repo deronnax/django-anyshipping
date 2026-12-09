@@ -361,9 +361,11 @@ class SyncTransport:
             except _NOT_SENT as exc:
                 core.log(req, type(exc).__name__, attempt, started)
                 error = core.not_sent(req, "connect_failed")
+                error.__cause__ = exc  # safe: httpx errors carry no credentials
             except httpx.TransportError as exc:
                 core.log(req, type(exc).__name__, attempt, started)
                 error = core.ambiguous(req, "transport_error")
+                error.__cause__ = exc
             outcome = core.after_attempt(req, attempt, resp, error, deadline)
             if isinstance(outcome, HttpResponse):
                 return outcome
@@ -481,9 +483,11 @@ class AsyncTransport:
             except _NOT_SENT as exc:
                 core.log(req, type(exc).__name__, attempt, started)
                 error = core.not_sent(req, "connect_failed")
+                error.__cause__ = exc  # safe: httpx errors carry no credentials
             except (httpx.TransportError, TimeoutError) as exc:
                 core.log(req, type(exc).__name__, attempt, started)
                 error = core.ambiguous(req, "transport_error")
+                error.__cause__ = exc
             outcome = core.after_attempt(req, attempt, resp, error, deadline)
             if isinstance(outcome, HttpResponse):
                 return outcome

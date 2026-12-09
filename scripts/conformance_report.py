@@ -30,7 +30,7 @@ def _commit() -> str:
         return sha
     try:
         command = ["git", "rev-parse", "HEAD"]
-        out = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S607
+        out = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603 - constant command
         return out.stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
