@@ -7,6 +7,8 @@ import socket
 import pytest
 from pytest_socket import SocketBlockedError, SocketConnectBlockedError
 
+from tests.conftest import require_optional
+
 pytestmark = pytest.mark.unit
 
 
@@ -19,7 +21,11 @@ def test_external_connections_are_blocked() -> None:
         sock.close()
 
 
+# Old httpcore releases leave the blocked socket for the GC to close (ResourceWarning).
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
 def test_httpx_cannot_reach_the_internet() -> None:
-    httpx = pytest.importorskip("httpx")
+    require_optional("httpx")
+    import httpx
+
     with httpx.Client() as client, pytest.raises((SocketBlockedError, SocketConnectBlockedError)):
         client.get("https://192.0.2.1/v2/shipments")  # IP literal: no DNS lookup

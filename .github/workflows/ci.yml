@@ -1,0 +1,257 @@
+# Required quality gates. Third-party actions are pinned to reviewed commit SHAs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.13"
+  FORCE_COLOR: "1"
+  CI: "true"
+
+jobs:
+  quality:
+    name: Quality (ruff, mypy --strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --all-extras
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy --strict src
+
+  core:
+    name: Core tests (no extras) / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install core + test tools only (no Django, no HTTPX)
+        run: uv sync --locked --no-default-groups --group test
+      - run: uv run --no-sync pytest
+
+  extras:
+    name: Extra "${{ matrix.extra }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { extra: http, require: httpx }
+          - { extra: easypost, require: httpx }
+          - { extra: shippo, require: httpx }
+          - { extra: ship24, require: httpx }
+          - { extra: django, require: django }
+          - { extra: all, require: "httpx,django" }
+    env:
+      ANYSHIPPING_REQUIRE: ${{ matrix.require }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --no-default-groups --group test --extra ${{ matrix.extra }}
+      - run: uv run --no-sync pytest
+
+  django:
+    name: Django ${{ matrix.django }} / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { django: "5.2", python: "3.12" }
+          - { django: "5.2", python: "3.14" }
+          - { django: "6.0", python: "3.13" }
+          - { django: "6.0", python: "3.14" }
+          - { django: "6.1", python: "3.15" }
+    env:
+      ANYSHIPPING_REQUIRE: "httpx,django"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --no-default-groups --group test --extra http --extra django
+      - name: Pin the Django release line under test
+        run: uv pip install "django~=${{ matrix.django }}.0"
+      - run: uv run --no-sync python -c "import django; print(django.get_version())"
+      - run: uv run --no-sync pytest
+
+  coverage:
+    name: Full suite, coverage gates, conformance report
+    runs-on: ubuntu-latest
+    env:
+      ANYSHIPPING_REQUIRE: "httpx,django"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --all-extras
+      - name: Tests with branch coverage
+        run: >-
+          uv run pytest --cov --cov-report=term --cov-report=xml:reports/coverage.xml
+          --conformance-raw=reports/conformance-raw.json
+      - name: Coverage gates (core and each adapter >= 90%)
+        run: uv run python scripts/coverage_gates.py
+      - name: Conformance report
+        if: always()
+        run: |
+          uv run python scripts/conformance_report.py reports/conformance-raw.json \
+            --json reports/conformance.json --markdown reports/conformance.md
+          cat reports/conformance.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: reports
+          path: reports/
+          if-no-files-found: warn
+
+  platforms:
+    name: ${{ matrix.os }} / Python 3.13
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    env:
+      ANYSHIPPING_REQUIRE: "httpx,django"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --all-extras
+      - run: uv run pytest
+
+  dependency-bounds:
+    name: Dependency resolution "${{ matrix.resolution }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { resolution: lowest-direct, python: "3.12" }
+          - { resolution: highest, python: "3.15" }
+    env:
+      ANYSHIPPING_REQUIRE: "httpx,django"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+      - name: Resolve independently of uv.lock
+        run: |
+          uv venv "$RUNNER_TEMP/bounds" --python ${{ matrix.python }}
+          uv pip install --python "$RUNNER_TEMP/bounds/bin/python" \
+            --resolution ${{ matrix.resolution }} ".[all]" --group test
+          uv pip list --python "$RUNNER_TEMP/bounds/bin/python"
+      - run: '"$RUNNER_TEMP/bounds/bin/python" -m pytest -p no:cacheprovider'
+
+  distribution:
+    name: Build, check and install distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Build sdist, then wheel from the sdist
+        run: uv build
+      - name: Rebuild a wheel explicitly from the sdist
+        run: uv build --wheel dist/*.tar.gz --out-dir "$RUNNER_TEMP/from-sdist"
+      - run: uvx twine check dist/*
+      - name: Install wheel in fresh environments outside the checkout and smoke-test
+        run: |
+          WHEEL="$(ls "$PWD"/dist/*.whl)"
+          cp tests/packaging/smoke.py "$RUNNER_TEMP/smoke.py"
+          cd "$RUNNER_TEMP"
+          uv venv core --python 3.12
+          uv pip install --python core/bin/python "$WHEEL"
+          core/bin/python -I smoke.py
+          uv venv full --python 3.15
+          uv pip install --python full/bin/python "anyshipping[all] @ file://$WHEEL"
+          full/bin/python -I smoke.py --extras
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  security:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+      - name: Audit runtime dependencies (all extras)
+        run: |
+          uv export --locked --all-extras --no-dev --no-emit-project --format requirements-txt -o runtime.txt
+          uvx pip-audit -r runtime.txt --require-hashes --disable-pip --progress-spinner off
+      - name: Audit development dependencies
+        run: |
+          uv export --locked --all-extras --all-groups --no-emit-project --format requirements-txt -o dev.txt
+          uvx pip-audit -r dev.txt --require-hashes --disable-pip --progress-spinner off

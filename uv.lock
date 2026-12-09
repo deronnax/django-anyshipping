@@ -93,7 +93,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'http'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'ship24'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'shippo'", specifier = ">=0.27,<1" },
-    { name = "pydantic", specifier = ">=2.8,<3" },
+    { name = "pydantic", specifier = ">=2.9,<3" },
 ]
 provides-extras = ["http", "easypost", "shippo", "ship24", "django", "all"]
 

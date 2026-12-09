@@ -11,6 +11,7 @@ from anyshipping.testing.contracts import (
     TrackingBackendContract,
     TrackingHarness,
 )
+from tests.conftest import require_optional
 from tests.contracts.harnesses import SHIPPING_HARNESSES, TRACKING_HARNESSES
 
 pytestmark = pytest.mark.contract
@@ -27,12 +28,14 @@ def test_every_builtin_tracking_backend_has_a_harness() -> None:
 class TestShippingConformance(ShippingBackendContract):
     @pytest.fixture(params=sorted(SHIPPING_HARNESSES))
     def harness(self, request: pytest.FixtureRequest) -> ShippingHarness:
-        pytest.importorskip("httpx") if request.param != "fake" else None
+        if request.param != "fake":
+            require_optional("httpx")
         return SHIPPING_HARNESSES[request.param]()
 
 
 class TestTrackingConformance(TrackingBackendContract):
     @pytest.fixture(params=sorted(TRACKING_HARNESSES))
     def harness(self, request: pytest.FixtureRequest) -> TrackingHarness:
-        pytest.importorskip("httpx") if request.param != "fake" else None
+        if request.param != "fake":
+            require_optional("httpx")
         return TRACKING_HARNESSES[request.param]()

@@ -41,8 +41,8 @@ def require_optional(module: str) -> None:
     if importlib.util.find_spec(module) is not None:
         return
     if module in _REQUIRED:
-        pytest.fail(f"required optional dependency '{module}' is not installed")
-    pytest.skip(f"optional dependency '{module}' is not installed")
+        pytest.fail(f"required optional dependency '{module}' is not installed", pytrace=False)
+    pytest.skip(f"optional dependency '{module}' is not installed", allow_module_level=True)
 
 
 FIXED_NOW = datetime(2026, 1, 5, 12, 0, tzinfo=UTC)

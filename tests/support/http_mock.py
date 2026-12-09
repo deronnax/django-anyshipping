@@ -10,7 +10,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import httpx
+try:  # httpx is an optional extra; the core-only CI job runs without it
+    import httpx
+except ImportError:  # pragma: no cover
+    httpx = None  # type: ignore[assignment]
 
 from anyshipping.enums import Operation
 
@@ -31,7 +34,7 @@ def fixture_response(provider: str, name: str, **overrides: Any) -> httpx.Respon
     return httpx.Response(status, headers=headers, content=json.dumps(body).encode())
 
 
-Responder = Callable[[httpx.Request], httpx.Response]
+Responder = Callable[["httpx.Request"], "httpx.Response"]
 
 
 @dataclass

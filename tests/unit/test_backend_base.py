@@ -35,6 +35,7 @@ from anyshipping import (
 )
 from anyshipping.testing.data import domestic_request
 from anyshipping.tracking.base import normalize_events
+from tests.conftest import require_optional
 
 pytestmark = pytest.mark.unit
 
@@ -124,7 +125,7 @@ async def test_native_backend_default_async_refund_delegates() -> None:
 
 
 async def test_http_backend_close_requires_aclose_when_async_client_open() -> None:
-    pytest.importorskip("httpx")
+    require_optional("httpx")
     c = ShippingClient.from_dsn("easypost://warehouse", options={"api_key": "k"})
     c.backend._async_transport()._get_client()  # type: ignore[attr-defined]
     with pytest.raises(ConfigurationError) as info:

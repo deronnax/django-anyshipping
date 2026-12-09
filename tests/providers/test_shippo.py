@@ -314,3 +314,53 @@ async def test_missing_context() -> None:
     quote = c.quote(req).quotes[0].model_copy(update={"upstream_context": {}})
     with pytest.raises(QuoteMismatch):
         c.purchase(req, quote, idempotency_key="intent-0001")
+
+
+def test_label_media_types() -> None:
+    from anyshipping.backends.shippo import _label_media_type
+
+    assert _label_media_type("PDF_A4") == "application/pdf"
+    assert _label_media_type("PNG_2.3x7.5") == "image/png"
+    assert _label_media_type("ZPLII") == "application/x-zpl"
+    assert _label_media_type("SOMETHING") == "application/octet-stream"
+    assert _label_media_type(None) == "application/octet-stream"
+
+
+async def test_unrepresentable_address_field_rejected() -> None:
+    r = shippo_router()
+    req = domestic_request()
+    bad = req.model_copy(
+        update={
+            "sender": req.sender.model_copy(
+                update={
+                    "address": Address(
+                        country_code="FR", lines=("a",), dependent_locality="Quartier"
+                    )
+                }
+            )
+        }
+    )
+    with pytest.raises(InvalidRequest) as info:
+        client(r).quote(bad)
+    assert info.value.issues[0].field_path == "sender.address.dependent_locality"
+
+
+@MODES
+async def test_unparseable_rate_and_missing_estimate(mode: str) -> None:
+    body = load_fixture("shippo", "shipment_create")["body"]
+    body["rates"][0]["amount"] = "not-a-number"
+    del body["rates"][1]["estimated_days"]
+    r = Router(
+        [Route("POST", "/shipments/", Operation.QUOTE, fx("shippo", "shipment_create", body=body))]
+    )
+    result = await call(client(r), mode, "quote", domestic_request())
+    assert result.outcome is QuoteOutcome.PARTIAL and len(result.quotes) == 1
+    assert result.quotes[0].estimated_delivery is None
+    assert result.diagnostics[0].code == "unparseable_rate"
+    body["rates"] = []
+    r = Router(
+        [Route("POST", "/shipments/", Operation.QUOTE, fx("shippo", "shipment_create", body=body))]
+    )
+    assert (
+        await call(client(r), mode, "quote", domestic_request())
+    ).outcome is QuoteOutcome.NO_SERVICE
