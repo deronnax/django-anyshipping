@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import string
 
 import pytest
@@ -17,7 +18,10 @@ pytestmark = pytest.mark.unit
     [
         ("fake://default", DSN("fake", "default", Environment.TEST)),
         ("easypost://warehouse?mode=test", DSN("easypost", "warehouse", Environment.TEST)),
-        ("EasyPost://Warehouse-2.eu?mode=live", DSN("easypost", "Warehouse-2.eu", Environment.LIVE)),
+        (
+            "EasyPost://Warehouse-2.eu?mode=live",
+            DSN("easypost", "Warehouse-2.eu", Environment.LIVE),
+        ),
         ("ship24://observability", DSN("ship24", "observability", Environment.TEST)),
     ],
 )
@@ -77,8 +81,9 @@ def test_live_requires_explicit_authorization() -> None:
 
 def test_conflicting_mode_option_fails_closed() -> None:
     with pytest.raises(ConfigurationError) as info:
-        BackendConfig(dsn=parse_dsn("fake://default?mode=test"), options={"mode": "live"},
-                      allow_live=True)
+        BackendConfig(
+            dsn=parse_dsn("fake://default?mode=test"), options={"mode": "live"}, allow_live=True
+        )
     assert info.value.code == "mode_conflict"
 
 
@@ -90,8 +95,11 @@ def test_options_are_hidden_from_repr() -> None:
 _alias = st.text(alphabet=string.ascii_letters + string.digits + "_.-", min_size=0, max_size=63)
 
 
-@given(first=st.sampled_from(string.ascii_letters + string.digits), rest=_alias,
-       mode=st.sampled_from([None, "test", "live"]))
+@given(
+    first=st.sampled_from(string.ascii_letters + string.digits),
+    rest=_alias,
+    mode=st.sampled_from([None, "test", "live"]),
+)
 def test_roundtrip_valid_dsns(first: str, rest: str, mode: str | None) -> None:
     account = first + rest
     value = f"fake://{account}" + (f"?mode={mode}" if mode else "")
@@ -102,7 +110,5 @@ def test_roundtrip_valid_dsns(first: str, rest: str, mode: str | None) -> None:
 
 @given(st.text(max_size=300))
 def test_arbitrary_input_never_crashes(value: str) -> None:
-    try:
+    with contextlib.suppress(ConfigurationError):
         parse_dsn(value)
-    except ConfigurationError:
-        pass

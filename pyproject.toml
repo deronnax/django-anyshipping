@@ -69,6 +69,8 @@ default-groups = ["dev"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests", "scripts"]
+# Never touch Markdown (ruff can format code blocks inside .md files).
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "BLE", "C4", "SIM", "RUF", "PT", "TID", "N", "PL", "PERF"]
@@ -79,7 +81,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "PLR2004"]
+"tests/**" = ["S101", "S105", "S106", "PLR2004", "PT018", "E501", "PT012"]
 "src/anyshipping/testing/contracts.py" = ["S101"]
 "scripts/**" = ["S314"]
 
@@ -117,7 +119,7 @@ addopts = [
     "-ra",
 ]
 xfail_strict = true
-asyncio_mode = "strict"
+asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "unit: fast, isolated tests of core logic",

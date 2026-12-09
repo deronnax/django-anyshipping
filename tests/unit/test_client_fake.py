@@ -20,10 +20,10 @@ from anyshipping import (
     QuoteOutcome,
     RefundStatus,
     ServicePreferences,
+    ShipmentStatus,
     ShippingClient,
     TrackingClient,
     TrackingRef,
-    ShipmentStatus,
     UnsupportedOperation,
     select_quote,
 )
@@ -32,13 +32,17 @@ from anyshipping.testing.contracts import call
 from anyshipping.testing.data import domestic_request
 from tests.conftest import FrozenClock
 
-pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
+pytestmark = pytest.mark.unit
 MODES = pytest.mark.parametrize("mode", ["sync", "async"])
 
 
 def client(scenario: str = "success", **kwargs: Any) -> ShippingClient:
-    return ShippingClient.from_dsn("fake://default", options={"scenario": scenario},
-                                   clock=kwargs.pop("clock", FrozenClock()), **kwargs)
+    return ShippingClient.from_dsn(
+        "fake://default",
+        options={"scenario": scenario},
+        clock=kwargs.pop("clock", FrozenClock()),
+        **kwargs,
+    )
 
 
 @MODES
@@ -103,13 +107,17 @@ async def test_pending_then_reconciled(mode: str) -> None:
 
 
 @MODES
-@pytest.mark.parametrize(("applied", "expected"), [(True, PurchaseStatus.PURCHASED),
-                                                    (False, PurchaseStatus.FAILED)])
+@pytest.mark.parametrize(
+    ("applied", "expected"), [(True, PurchaseStatus.PURCHASED), (False, PurchaseStatus.FAILED)]
+)
 async def test_ambiguous_outcome_is_reconciled_not_retried(
     mode: str, applied: bool, expected: PurchaseStatus
 ) -> None:
-    c = ShippingClient.from_dsn("fake://default", clock=FrozenClock(), options={
-        "scenario": "ambiguous", "ambiguous_purchase_applied": applied})
+    c = ShippingClient.from_dsn(
+        "fake://default",
+        clock=FrozenClock(),
+        options={"scenario": "ambiguous", "ambiguous_purchase_applied": applied},
+    )
     req = domestic_request()
     quote = c.quote(req).quotes[0]
     with pytest.raises(PurchaseOutcomeUnknown) as info:
@@ -136,8 +144,12 @@ async def test_expired_quote_and_max_age() -> None:
     req = domestic_request()
     with pytest.raises(QuoteExpired):
         c.purchase(req, c.quote(req).quotes[0], idempotency_key="intent-0001")
-    c2 = ShippingClient.from_dsn("fake://default", options={"quote_ttl_seconds": None},
-                                 quote_max_age=timedelta(minutes=5), clock=clock)
+    c2 = ShippingClient.from_dsn(
+        "fake://default",
+        options={"quote_ttl_seconds": None},
+        quote_max_age=timedelta(minutes=5),
+        clock=clock,
+    )
     quote = c2.quote(req).quotes[0]
     assert quote.expires_at is None
     clock.now += timedelta(minutes=6)
@@ -155,15 +167,18 @@ async def test_quote_from_another_backend_instance_is_rejected_by_provider() -> 
 
 async def test_service_preferences_filter_with_diagnostics() -> None:
     req = domestic_request().model_copy(
-        update={"service_preferences": ServicePreferences(services=("FAKE-ECONOMY",))})
+        update={"service_preferences": ServicePreferences(services=("FAKE-ECONOMY",))}
+    )
     result = client().quote(req)
     assert [q.service for q in result.quotes] == ["FAKE-ECONOMY"]
     assert any(d.code == "excluded_by_preference" for d in result.diagnostics)
     none = domestic_request().model_copy(
-        update={"service_preferences": ServicePreferences(carriers=("nobody",))})
+        update={"service_preferences": ServicePreferences(carriers=("nobody",))}
+    )
     assert client().quote(none).outcome is QuoteOutcome.NO_SERVICE
     partial = domestic_request().model_copy(
-        update={"service_preferences": ServicePreferences(carriers=("fake-carrier",))})
+        update={"service_preferences": ServicePreferences(carriers=("fake-carrier",))}
+    )
     assert client("partial").quote(partial).outcome is QuoteOutcome.PARTIAL
 
 
@@ -226,10 +241,12 @@ async def test_wrong_backend_kinds() -> None:
 
 @MODES
 async def test_tracking_flow(mode: str) -> None:
-    t = TrackingClient.from_dsn("fake://default", options={"scenario": "delivered"},
-                                clock=FrozenClock())
-    ref = TrackingRef(provider="fake", account="default", environment=Environment.TEST,
-                      tracker_id="trk-1")
+    t = TrackingClient.from_dsn(
+        "fake://default", options={"scenario": "delivered"}, clock=FrozenClock()
+    )
+    ref = TrackingRef(
+        provider="fake", account="default", environment=Environment.TEST, tracker_id="trk-1"
+    )
     snap = await call(t, mode, "get_status", ref)
     assert snap.status is ShipmentStatus.DELIVERED
     assert [e.sequence for e in snap.events] == [1, 2, 3, 4]
@@ -239,15 +256,24 @@ async def test_tracking_flow(mode: str) -> None:
 
 @MODES
 async def test_tracking_empty_and_not_found(mode: str) -> None:
-    ref = TrackingRef(provider="fake", account="default", environment=Environment.TEST,
-                      tracking_number="NOPE")
-    empty = await call(TrackingClient.from_dsn("fake://default", options={"scenario": "empty"}),
-                       mode, "get_status", ref)
+    ref = TrackingRef(
+        provider="fake", account="default", environment=Environment.TEST, tracking_number="NOPE"
+    )
+    empty = await call(
+        TrackingClient.from_dsn("fake://default", options={"scenario": "empty"}),
+        mode,
+        "get_status",
+        ref,
+    )
     assert empty.status is ShipmentStatus.UNKNOWN and empty.events == ()
     assert empty.warnings[0].code == "no_events"
     with pytest.raises(ProviderRejectedRequest):
-        await call(TrackingClient.from_dsn("fake://default", options={"scenario": "not_found"}),
-                   mode, "get_status", ref)
+        await call(
+            TrackingClient.from_dsn("fake://default", options={"scenario": "not_found"}),
+            mode,
+            "get_status",
+            ref,
+        )
 
 
 async def test_cancellation_propagates_and_client_stays_usable() -> None:

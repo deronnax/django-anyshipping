@@ -32,9 +32,7 @@ settings.register_profile("dev", max_examples=100, deadline=None, print_blob=Tru
 settings.load_profile("ci" if os.environ.get("CI") else "dev")
 
 _REQUIRED = {
-    name.strip()
-    for name in os.environ.get("ANYSHIPPING_REQUIRE", "").split(",")
-    if name.strip()
+    name.strip() for name in os.environ.get("ANYSHIPPING_REQUIRE", "").split(",") if name.strip()
 }
 
 

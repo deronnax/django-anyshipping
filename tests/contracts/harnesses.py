@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
-from anyshipping import Environment, Knowledge, Operation, PurchaseStatus, ShippingClient, TrackingClient, TrackingRef
+from anyshipping import (
+    Environment,
+    Knowledge,
+    Operation,
+    PurchaseStatus,
+    ShippingClient,
+    TrackingClient,
+    TrackingRef,
+)
 from anyshipping.testing.contracts import ShippingHarness, TrackingHarness
 from anyshipping.testing.data import domestic_request, international_request
 from tests.conftest import FrozenClock
@@ -54,20 +62,46 @@ def easypost_router() -> Router:
     return Router(
         [
             Route("POST", "/v2/shipments", Operation.QUOTE, fx("easypost", "shipment_create")),
-            Route("POST", r"/v2/shipments/[^/]+/buy", Operation.PURCHASE, fx("easypost", "shipment_buy")),
-            Route("POST", r"/v2/shipments/[^/]+/refund", Operation.REFUND, fx("easypost", "shipment_refund")),
-            Route("GET", r"/v2/shipments/[^/]+", Operation.GET_PURCHASE, fx("easypost", "shipment_retrieve")),
+            Route(
+                "POST",
+                r"/v2/shipments/[^/]+/buy",
+                Operation.PURCHASE,
+                fx("easypost", "shipment_buy"),
+            ),
+            Route(
+                "POST",
+                r"/v2/shipments/[^/]+/refund",
+                Operation.REFUND,
+                fx("easypost", "shipment_refund"),
+            ),
+            Route(
+                "GET",
+                r"/v2/shipments/[^/]+",
+                Operation.GET_PURCHASE,
+                fx("easypost", "shipment_retrieve"),
+            ),
         ]
     )
 
 
-def _client_with(router: Router, dsn: str, options: dict[str, object], kind: str = "shipping",
-                 allow_live: bool = False) -> Callable[[], object]:
+def _client_with(
+    router: Router,
+    dsn: str,
+    options: dict[str, object],
+    kind: str = "shipping",
+    allow_live: bool = False,
+) -> Callable[[], object]:
     def make() -> object:
         sync, asyncc = router.clients()
         cls = ShippingClient if kind == "shipping" else TrackingClient
-        client = cls.from_dsn(dsn, options=options, http_client=sync, async_http_client=asyncc,
-                              clock=FrozenClock(), allow_live=allow_live)
+        client = cls.from_dsn(
+            dsn,
+            options=options,
+            http_client=sync,
+            async_http_client=asyncc,
+            clock=FrozenClock(),
+            allow_live=allow_live,
+        )
         client._router = router  # type: ignore[attr-defined]  # test-only bookkeeping
         return client
 
@@ -76,8 +110,9 @@ def _client_with(router: Router, dsn: str, options: dict[str, object], kind: str
 
 def _easypost() -> ShippingHarness:
     def make() -> ShippingClient:
-        return _client_with(easypost_router(), "easypost://warehouse?mode=test",
-                            {"api_key": "EZTKsynthetic"})()  # type: ignore[return-value]
+        return _client_with(
+            easypost_router(), "easypost://warehouse?mode=test", {"api_key": "EZTKsynthetic"}
+        )()  # type: ignore[return-value]
 
     return ShippingHarness(
         name="easypost",
@@ -92,8 +127,15 @@ def shippo_router() -> Router:
     return Router(
         [
             Route("POST", "/shipments/", Operation.QUOTE, fx("shippo", "shipment_create")),
-            Route("POST", "/transactions/", Operation.PURCHASE, fx("shippo", "transaction_success")),
-            Route("GET", r"/transactions/[^/]+", Operation.GET_PURCHASE, fx("shippo", "transaction_success")),
+            Route(
+                "POST", "/transactions/", Operation.PURCHASE, fx("shippo", "transaction_success")
+            ),
+            Route(
+                "GET",
+                r"/transactions/[^/]+",
+                Operation.GET_PURCHASE,
+                fx("shippo", "transaction_success"),
+            ),
             Route("POST", "/refunds/", Operation.REFUND, fx("shippo", "refund_queued")),
         ]
     )
@@ -101,8 +143,9 @@ def shippo_router() -> Router:
 
 def _shippo() -> ShippingHarness:
     def make() -> ShippingClient:
-        return _client_with(shippo_router(), "shippo://shop?mode=test",
-                            {"api_token": "shippo_test_synthetic"})()  # type: ignore[return-value]
+        return _client_with(
+            shippo_router(), "shippo://shop?mode=test", {"api_token": "shippo_test_synthetic"}
+        )()  # type: ignore[return-value]
 
     return ShippingHarness(
         name="shippo",
@@ -120,8 +163,12 @@ def _fake_tracking() -> TrackingHarness:
     return TrackingHarness(
         name="fake",
         make_client=make,
-        ref=TrackingRef(provider="fake", account="default", environment=Environment.TEST,
-                        tracking_number="FAKE0001"),
+        ref=TrackingRef(
+            provider="fake",
+            account="default",
+            environment=Environment.TEST,
+            tracking_number="FAKE0001",
+        ),
         capabilities=TRACKING_CAPABILITIES,
         calls=lambda c: c.backend.calls,  # type: ignore[attr-defined]
         make_unknown_status_client=lambda: TrackingClient.from_dsn(
@@ -134,8 +181,15 @@ def _fake_tracking() -> TrackingHarness:
 def ship24_router(results: str = "results") -> Router:
     return Router(
         [
-            Route("GET", r"/public/v1/trackers/search/[^/]+/results", Operation.TRACK, fx("ship24", results)),
-            Route("GET", r"/public/v1/trackers/[^/]+/results", Operation.TRACK, fx("ship24", results)),
+            Route(
+                "GET",
+                r"/public/v1/trackers/search/[^/]+/results",
+                Operation.TRACK,
+                fx("ship24", results),
+            ),
+            Route(
+                "GET", r"/public/v1/trackers/[^/]+/results", Operation.TRACK, fx("ship24", results)
+            ),
         ]
     )
 
@@ -143,13 +197,22 @@ def ship24_router(results: str = "results") -> Router:
 def _ship24() -> TrackingHarness:
     def make_for(results: str) -> Callable[[], TrackingClient]:
         def make() -> TrackingClient:
-            return _client_with(ship24_router(results), "ship24://observability?mode=live",
-                                {"api_key": "synthetic-key"}, kind="tracking",
-                                allow_live=True)()  # type: ignore[return-value]
+            return _client_with(
+                ship24_router(results),
+                "ship24://observability?mode=live",
+                {"api_key": "synthetic-key"},
+                kind="tracking",
+                allow_live=True,
+            )()  # type: ignore[return-value]
+
         return make
 
-    ref = TrackingRef(provider="ship24", account="observability", environment=Environment.LIVE,
-                      tracker_id="trk-synthetic-1")
+    ref = TrackingRef(
+        provider="ship24",
+        account="observability",
+        environment=Environment.LIVE,
+        tracker_id="trk-synthetic-1",
+    )
     return TrackingHarness(
         name="ship24",
         make_client=make_for("results"),

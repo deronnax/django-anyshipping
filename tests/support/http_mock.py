@@ -42,7 +42,10 @@ class Route:
     responder: Responder | list[Responder]
 
     def matches(self, request: httpx.Request) -> bool:
-        return request.method == self.method and re.fullmatch(self.pattern, request.url.path) is not None
+        return (
+            request.method == self.method
+            and re.fullmatch(self.pattern, request.url.path) is not None
+        )
 
 
 @dataclass
@@ -60,7 +63,9 @@ class Router:
                 responder = route.responder
                 if isinstance(responder, list):
                     if not responder:
-                        raise AssertionError(f"no more responses for {request.method} {request.url.path}")
+                        raise AssertionError(
+                            f"no more responses for {request.method} {request.url.path}"
+                        )
                     responder = responder.pop(0)
                 return responder(request)
         raise AssertionError(f"unexpected request {request.method} {request.url.path}")

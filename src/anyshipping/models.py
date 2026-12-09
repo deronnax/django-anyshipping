@@ -15,7 +15,7 @@ import re
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -417,11 +417,6 @@ class RateQuote(_Model):
     expires_at: AwareDatetime | None = None
     warnings: tuple[Issue, ...] = ()
 
-    @field_validator("charges")
-    @classmethod
-    def _charges_currency(cls, value: tuple[Charge, ...]) -> tuple[Charge, ...]:
-        return value
-
 
 class QuoteResult(_Model):
     outcome: QuoteOutcome
@@ -565,11 +560,6 @@ class TrackingSnapshot(_Model):
     estimated_delivery: date | None = None
     retrieved_at: AwareDatetime
     warnings: tuple[Issue, ...] = ()
-
-
-def canonical_json(data: Any) -> str:
-    """Deterministic JSON used for identities (sorted keys, compact)."""
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def utc(dt: datetime) -> datetime:

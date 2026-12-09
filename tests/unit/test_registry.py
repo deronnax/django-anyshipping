@@ -86,5 +86,7 @@ def test_third_party_plugin_by_extra() -> None:
     class AcmeBackend(FakeShippingBackend):
         name: ClassVar[str] = "acme"
 
-    client = ShippingClient.from_dsn("acme://main", registry=Registry("shipping", extra={"acme": AcmeBackend}))
+    client = ShippingClient.from_dsn(
+        "acme://main", registry=Registry("shipping", extra={"acme": AcmeBackend})
+    )
     assert client.identity.provider == "acme"

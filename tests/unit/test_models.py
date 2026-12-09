@@ -27,10 +27,10 @@ from anyshipping import (
     QuoteOutcome,
     QuoteResult,
     ShipmentRequest,
+    ShipmentStatus,
     ShippingDocument,
     TrackingEvent,
     TrackingRef,
-    ShipmentStatus,
 )
 from anyshipping.models import MAX_MASS_G, utc
 from anyshipping.testing.data import domestic_request, international_request
@@ -39,8 +39,11 @@ pytestmark = pytest.mark.unit
 
 
 def test_international_unicode_address_without_postal_code_or_state() -> None:
-    a = Address(country_code="ie", lines=("Teach na Farraige", "Baile an Fheirtéaraigh"),
-                city="Co. Chiarraí")
+    a = Address(
+        country_code="ie",
+        lines=("Teach na Farraige", "Baile an Fheirtéaraigh"),
+        city="Co. Chiarraí",
+    )
     assert a.country_code == "IE"
     assert a.postal_code is None and a.administrative_area is None
     assert a.lines[1] == "Baile an Fheirtéaraigh"
@@ -62,11 +65,14 @@ def test_party_contact_optional_and_not_invented() -> None:
     p = Party(name="Synthetic", address=Address(country_code="DE", lines=("Musterweg 1",)))
     assert p.phone is None and p.email is None
     with pytest.raises(ValidationError):
-        Party(name="Synthetic", email="not an email",
-              address=Address(country_code="DE", lines=("x",)))
+        Party(
+            name="Synthetic", email="not an email", address=Address(country_code="DE", lines=("x",))
+        )
 
 
-@pytest.mark.parametrize("amount", ["0.001", "1234567890.123456789", "0", "-1.5", 7, Decimal("3.10")])
+@pytest.mark.parametrize(
+    "amount", ["0.001", "1234567890.123456789", "0", "-1.5", 7, Decimal("3.10")]
+)
 def test_money_keeps_decimal_precision(amount: object) -> None:
     m = Money(amount=amount, currency="jpy")
     assert m.currency == "JPY"
@@ -85,8 +91,15 @@ def test_money_rejects_unknown_currency(currency: str) -> None:
         Money(amount="1", currency=currency)
 
 
-@given(st.decimals(allow_nan=False, allow_infinity=False, places=6,
-                   min_value=Decimal("-1e9"), max_value=Decimal("1e9")))
+@given(
+    st.decimals(
+        allow_nan=False,
+        allow_infinity=False,
+        places=6,
+        min_value=Decimal("-1e9"),
+        max_value=Decimal("1e9"),
+    )
+)
 def test_money_json_roundtrip_is_exact(amount: Decimal) -> None:
     m = Money(amount=amount, currency="EUR")
     again = Money.model_validate_json(m.model_dump_json())
@@ -107,8 +120,9 @@ def test_parcel_dimensions_must_be_complete_and_positive() -> None:
 
 
 def test_customs_requires_explanation_and_signer() -> None:
-    item = CustomsItem(description="Synthetic", quantity=1,
-                       unit_value=Money(amount="1", currency="EUR"))
+    item = CustomsItem(
+        description="Synthetic", quantity=1, unit_value=Money(amount="1", currency="EUR")
+    )
     with pytest.raises(ValidationError):
         CustomsDeclaration(contents=CustomsContents.OTHER, items=(item,))
     with pytest.raises(ValidationError):
@@ -157,8 +171,13 @@ def test_quote_result_invariants() -> None:
 
 
 def _ref() -> ProviderRef:
-    return ProviderRef(provider="fake", account="default", environment=Environment.TEST,
-                       resource="shipment", external_id="x")
+    return ProviderRef(
+        provider="fake",
+        account="default",
+        environment=Environment.TEST,
+        resource="shipment",
+        external_id="x",
+    )
 
 
 def test_purchased_requires_a_label() -> None:
@@ -170,10 +189,15 @@ def test_purchased_requires_a_label() -> None:
 def test_document_requires_payload_and_hides_url() -> None:
     with pytest.raises(ValidationError):
         ShippingDocument(type=DocumentType.LABEL, media_type="application/pdf")
-    doc = ShippingDocument(type=DocumentType.LABEL, media_type="application/pdf",
-                           locator=DocumentLocator(url="https://files.example.invalid/signed?sig=abc"))
+    doc = ShippingDocument(
+        type=DocumentType.LABEL,
+        media_type="application/pdf",
+        locator=DocumentLocator(url="https://files.example.invalid/signed?sig=abc"),
+    )
     assert "sig=abc" not in repr(doc)
-    binary = ShippingDocument(type=DocumentType.LABEL, media_type="image/png", content=b"\x89PNG\xff")
+    binary = ShippingDocument(
+        type=DocumentType.LABEL, media_type="image/png", content=b"\x89PNG\xff"
+    )
     assert ShippingDocument.model_validate_json(binary.model_dump_json()) == binary
 
 
@@ -183,19 +207,21 @@ def test_tracking_ref_requires_a_key() -> None:
 
 
 def test_tracking_event_time_handling() -> None:
-    aware = TrackingEvent(status=ShipmentStatus.IN_TRANSIT,
-                          occurred_at=datetime(2026, 1, 1, 10, tzinfo=UTC))
-    local = TrackingEvent(status=ShipmentStatus.IN_TRANSIT,
-                          occurred_local=datetime(2026, 1, 1, 10))
+    aware = TrackingEvent(
+        status=ShipmentStatus.IN_TRANSIT, occurred_at=datetime(2026, 1, 1, 10, tzinfo=UTC)
+    )
+    local = TrackingEvent(status=ShipmentStatus.IN_TRANSIT, occurred_local=datetime(2026, 1, 1, 10))
     day = TrackingEvent(status=ShipmentStatus.IN_TRANSIT, occurred_local=date(2026, 1, 1))
     assert aware.occurred_local is None and local.occurred_at is None
     assert isinstance(day.occurred_local, date)
     with pytest.raises(ValidationError):
         TrackingEvent(status=ShipmentStatus.IN_TRANSIT, occurred_at=datetime(2026, 1, 1))
     with pytest.raises(ValidationError):
-        TrackingEvent(status=ShipmentStatus.IN_TRANSIT,
-                      occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
-                      occurred_local=date(2026, 1, 1))
+        TrackingEvent(
+            status=ShipmentStatus.IN_TRANSIT,
+            occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
+            occurred_local=date(2026, 1, 1),
+        )
 
 
 def test_utc_never_invents_offsets() -> None:

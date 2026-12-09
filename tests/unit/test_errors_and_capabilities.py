@@ -17,8 +17,12 @@ pytestmark = pytest.mark.unit
 
 def test_error_str_has_safe_context_only() -> None:
     exc = ProviderRateLimited(
-        "rate limited", provider="easypost", operation=Operation.QUOTE, request_id="r1",
-        retry_after=2.5, issues=(Issue(code="x", message="Jane Doe, 1 Secret Street"),),
+        "rate limited",
+        provider="easypost",
+        operation=Operation.QUOTE,
+        request_id="r1",
+        retry_after=2.5,
+        issues=(Issue(code="x", message="Jane Doe, 1 Secret Street"),),
     )
     text = str(exc)
     assert "provider=easypost" in text and "retry_after=2.5s" in text and "issues=1" in text
