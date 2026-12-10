@@ -38,6 +38,7 @@ from anyshipping.errors import (
     QuoteExpired,
     QuoteMismatch,
     UnsupportedOperation,
+    WebhookAuthenticationError,
 )
 from anyshipping.models import ProviderRef, ShipmentRequest, TrackingRef
 
@@ -115,6 +116,8 @@ class TrackingHarness:
     calls: Callable[[TrackingClient], Mapping[Operation, int]]
     make_unknown_status_client: Callable[[], TrackingClient] | None = None
     """Client whose fixtures return an unmapped provider status for ``ref`` (optional)."""
+    webhook: tuple[Mapping[str, str], bytes] | None = None
+    """An authentic ``(headers, body)`` webhook request; required when webhooks are supported."""
     evidence: Evidence = "fixture"
     extra: Mapping[str, Any] = field(default_factory=dict)
 
@@ -413,3 +416,34 @@ class TrackingBackendContract:
             assert snapshot.provider_status_code is not None
         finally:
             await _close(client, mode)
+
+    def test_webhooks_are_authenticated_before_parsing(
+        self, harness: TrackingHarness, record_property: Callable[[str, object], None]
+    ) -> None:
+        record_property("operation", "webhook_verification")
+        client = harness.make_client()
+        try:
+            if client.capabilities[Operation.WEBHOOK_VERIFICATION] is not Knowledge.SUPPORTED:
+                with pytest.raises(UnsupportedOperation):
+                    client.receive_webhook({}, b"{}")
+                return
+            assert harness.webhook is not None, "webhooks supported: harness must provide one"
+            headers, body = harness.webhook
+            updates = client.receive_webhook(headers, body)
+            assert updates
+            i = client.identity
+            for update in updates:
+                assert (update.ref.provider, update.ref.account, update.ref.environment) == (
+                    i.provider,
+                    i.account,
+                    i.environment,
+                )
+                assert update.received_at.tzinfo is not None
+                assert_domain_types(update)
+            for bad in ({}, {"Authorization": "Bearer not-the-secret"}):
+                # An unauthenticated request fails even with a malformed body: never parsed.
+                with pytest.raises(WebhookAuthenticationError):
+                    client.receive_webhook(bad, b"not json")
+            assert harness.calls(client).get(Operation.TRACK, 0) == 0
+        finally:
+            client.close()

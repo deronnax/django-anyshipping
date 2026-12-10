@@ -29,6 +29,7 @@ __all__ = [
     "QuoteMismatch",
     "ShippingError",
     "UnsupportedOperation",
+    "WebhookAuthenticationError",
 ]
 
 
@@ -184,3 +185,10 @@ class PurchaseOutcomeUnknown(OperationOutcomeUnknown):
     review before any new charge attempt."""
 
     default_code = "purchase_outcome_unknown"
+
+
+class WebhookAuthenticationError(ShippingError):
+    """An inbound webhook request could not be authenticated. Reject it (e.g. HTTP 401)
+    without parsing or storing its body."""
+
+    default_code = "webhook_unauthorized"

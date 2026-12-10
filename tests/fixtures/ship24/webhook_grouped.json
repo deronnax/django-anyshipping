@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Ship24 webhooks (tracking results and proof of delivery)",
+    "source": "https://docs.ship24.com/webhooks/specification ; https://docs.ship24.com/webhooks/authentication ; https://docs.ship24.com/webhooks/delivery ; https://docs.ship24.com/webhooks/proof-of-delivery",
+    "checked": "2026-12-10",
+    "note": "Shape follows the documented keys; fields the docs elide are modelled on the results endpoint."
+  },
+  "body": {
+    "trackings": [
+      {
+        "metadata": {
+          "generatedAt": "2026-01-07T06:00:05.000Z",
+          "messageId": "msg-synthetic-2",
+          "topic": "tracking/events"
+        },
+        "tracker": {
+          "trackerId": "trk-synthetic-1",
+          "trackingNumber": "SYNTH24000001",
+          "shipmentReference": null,
+          "clientTrackerId": null,
+          "isSubscribed": true,
+          "createdAt": "2026-01-04T10:00:00.000Z"
+        },
+        "shipment": {
+          "shipmentId": "s-synthetic-1",
+          "statusCode": "delivery_delivered",
+          "statusCategory": "delivery",
+          "statusMilestone": "delivered"
+        },
+        "events": [
+          {
+            "eventId": "evt-5",
+            "trackingNumber": "SYNTH24000001",
+            "eventTrackingNumber": "SYNTH24000001",
+            "status": "Out for delivery",
+            "occurrenceDatetime": "2026-01-07T07:45:00+01:00",
+            "order": null,
+            "location": "Synthetic Hub",
+            "sourceCode": "synthetic",
+            "courierCode": "synthetic-post",
+            "statusCode": "delivery_out_for_delivery",
+            "statusCategory": "out",
+            "statusMilestone": "out_for_delivery"
+          },
+          {
+            "eventId": "evt-5",
+            "trackingNumber": "SYNTH24000001",
+            "eventTrackingNumber": "SYNTH24000001",
+            "status": "Out for delivery",
+            "occurrenceDatetime": "2026-01-07T07:45:00+01:00",
+            "order": null,
+            "location": "Synthetic Hub",
+            "sourceCode": "synthetic",
+            "courierCode": "synthetic-post",
+            "statusCode": "delivery_out_for_delivery",
+            "statusCategory": "out",
+            "statusMilestone": "out_for_delivery"
+          },
+          {
+            "eventId": "evt-6",
+            "trackingNumber": "SYNTH24000001",
+            "eventTrackingNumber": "SYNTH24000001",
+            "status": "Delivered",
+            "occurrenceDatetime": "2026-01-07T11:02:00",
+            "order": null,
+            "location": "Synthetic Hub",
+            "sourceCode": "synthetic",
+            "courierCode": "synthetic-post",
+            "statusCode": "delivery_delivered",
+            "statusCategory": "delivered",
+            "statusMilestone": "delivered"
+          }
+        ]
+      },
+      {
+        "metadata": {
+          "generatedAt": "2026-01-07T06:00:05.000Z",
+          "messageId": "msg-synthetic-3",
+          "topic": "tracking/events"
+        },
+        "tracker": {
+          "trackerId": "trk-synthetic-2",
+          "trackingNumber": "SYNTH24000002",
+          "shipmentReference": null,
+          "clientTrackerId": null,
+          "isSubscribed": true,
+          "createdAt": "2026-01-04T10:00:00.000Z"
+        },
+        "shipment": {
+          "shipmentId": "s-synthetic-1",
+          "statusCode": null,
+          "statusCategory": "delivery",
+          "statusMilestone": "teleported"
+        },
+        "events": []
+      }
+    ]
+  }
+}

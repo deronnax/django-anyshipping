@@ -74,5 +74,6 @@ Outbound helpers: `rate_to_karrio`, `purchase_to_karrio` (PURCHASED only; inline
 ## Not covered yet
 
 - Karrio's carrier breadth. Only EasyPost, Shippo (experimental) and Ship24 tracking exist.
-- Pickups, manifests, address validation, duties calculation, insurance, webhooks.
+- Pickups, manifests, address validation, duties calculation, insurance.
+- Webhooks, except inbound Ship24 tracking events (`TrackingClient.receive_webhook`).
 - A backend that talks to a self-hosted Karrio *server* (a possible future migration bridge).

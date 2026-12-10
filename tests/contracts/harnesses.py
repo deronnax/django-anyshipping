@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 
 from anyshipping import (
@@ -16,7 +17,7 @@ from anyshipping import (
 from anyshipping.testing.contracts import ShippingHarness, TrackingHarness
 from anyshipping.testing.data import domestic_request, international_request
 from tests.conftest import FrozenClock
-from tests.support.http_mock import Route, Router, fx
+from tests.support.http_mock import Route, Router, fx, load_fixture
 
 
 def _fake_shipping() -> ShippingHarness:
@@ -178,6 +179,9 @@ def _fake_tracking() -> TrackingHarness:
     )
 
 
+SHIP24_WEBHOOK_SECRET = "ship24-synthetic-webhook-secret"
+
+
 def ship24_router(results: str = "results") -> Router:
     return Router(
         [
@@ -200,7 +204,7 @@ def _ship24() -> TrackingHarness:
             return _client_with(
                 ship24_router(results),
                 "ship24://observability?mode=live",
-                {"api_key": "synthetic-key"},
+                {"api_key": "synthetic-key", "webhook_secrets": [SHIP24_WEBHOOK_SECRET]},
                 kind="tracking",
                 allow_live=True,
             )()  # type: ignore[return-value]
@@ -217,9 +221,13 @@ def _ship24() -> TrackingHarness:
         name="ship24",
         make_client=make_for("results"),
         ref=ref,
-        capabilities=TRACKING_CAPABILITIES,
+        capabilities={**TRACKING_CAPABILITIES, Operation.WEBHOOK_VERIFICATION: Knowledge.SUPPORTED},
         calls=lambda c: c._router.calls,  # type: ignore[attr-defined]
         make_unknown_status_client=make_for("results_unknown_milestone"),
+        webhook=(
+            {"Authorization": f"Bearer {SHIP24_WEBHOOK_SECRET}"},
+            json.dumps(load_fixture("ship24", "webhook_events")["body"]).encode(),
+        ),
     )
 
 

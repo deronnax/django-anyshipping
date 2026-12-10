@@ -128,7 +128,7 @@ Static capabilities say what an adapter *implements*, never what a given shipmen
 | Tracking backend | status by tracker id | by tracking number | register tracker | webhooks | async |
 | --- | --- | --- | --- | --- | --- |
 | `fake` | yes | yes | no | no | native |
-| `ship24` | yes | yes | no (paid quota) | no | native |
+| `ship24` | yes | yes | no (paid quota) | inbound, authenticated | native (webhooks: no I/O) |
 
 Provider details, sources and assumptions:
 - [EasyPost](docs/providers/easypost.md);
@@ -227,7 +227,8 @@ SHIPPING_BACKENDS = {
 }
 TRACKING_BACKENDS = {
     "default": {"DSN": "ship24://observability?mode=live", "ALLOW_LIVE": True,
-                "OPTIONS": {"api_key": env("SHIP24_API_KEY")}},
+                "OPTIONS": {"api_key": env("SHIP24_API_KEY"),
+                            "webhook_secrets": [env("SHIP24_WEBHOOK_SECRET")]}},
 }
 ANYSHIPPING_SHIPPING_ALLOWLIST = ["fake", "easypost"]   # optional
 ```
@@ -262,6 +263,42 @@ Django Tasks gives background execution only:
 - it does not handle webhooks.
 
 There is intentionally no purchase task. See [ADR 0002](docs/adr/0002-sync-async-and-django-tasks.md).
+
+**Webhooks (Ship24)**: anyshipping authenticates and parses; the view, storage and deduplication stay in
+your code. `receive_webhook` checks the `Authorization` header first and never parses an unauthenticated
+body:
+
+```python
+from django.http import HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from anyshipping import ProviderProtocolError, WebhookAuthenticationError
+from anyshipping.contrib.django import get_tracking_client
+
+
+@csrf_exempt
+@require_POST
+def ship24_webhook(request):
+    with get_tracking_client("default") as client:
+        try:
+            updates = client.receive_webhook(request.headers, request.body)
+        except WebhookAuthenticationError:
+            return HttpResponse(status=401)
+        except ProviderProtocolError:
+            return HttpResponse(status=400)       # log it; Ship24 can resend later
+    for update in updates:
+        store_tracking_update(update)             # your code: idempotent, see below
+    return HttpResponse(status=204)
+```
+
+Ship24 expects a 2xx response within 15 seconds and retries failed deliveries up to 20 times. A message can
+arrive twice or out of order and carries only new events, so:
+- deduplicate on `event_id` (and `message_id`);
+- compare event timestamps with the stored ones before changing a status;
+- treat `status=None` as "not stated", never as `UNKNOWN`.
+
+During a secret rotation, list both secrets in `webhook_secrets` for 7 days.
 
 ## Development and tests
 
@@ -302,7 +339,7 @@ How the test suite is set up:
 - **Not implemented in v0.1:**
   - multi-parcel purchases;
   - pickups, returns, address validation, insurance, proof of delivery;
-  - webhooks;
+  - outbound webhooks, and inbound webhooks other than Ship24 tracking events;
   - tracker registration;
   - document download for built-in adapters;
   - tax identifiers;

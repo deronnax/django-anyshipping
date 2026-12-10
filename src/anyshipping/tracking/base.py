@@ -7,7 +7,7 @@ quota) is a separate, explicit operation, unsupported by default.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, ClassVar
 
 from anyshipping._backend import Backend, HttpMixin, run_in_thread
@@ -16,7 +16,7 @@ from anyshipping.enums import Operation
 from anyshipping.errors import UnsupportedOperation
 
 if TYPE_CHECKING:
-    from anyshipping.models import TrackingEvent, TrackingRef, TrackingSnapshot
+    from anyshipping.models import TrackingEvent, TrackingRef, TrackingSnapshot, TrackingUpdate
     from anyshipping.transport import Flow
 
 __all__ = [
@@ -72,6 +72,27 @@ class TrackingBackend(Backend, ABC):
     ) -> TrackingRef:
         return self.register_tracker(
             tracking_number, carrier=carrier, idempotency_key=idempotency_key
+        )
+
+    def verify_webhook(self, headers: Mapping[str, str]) -> None:
+        """Authenticate an inbound webhook request, or raise
+        :class:`~anyshipping.errors.WebhookAuthenticationError`.
+
+        Must not read the body, perform I/O or leak which check failed. Kept separate from
+        :meth:`parse_webhook` so that unauthenticated bodies are never parsed.
+        """
+        raise UnsupportedOperation(
+            "webhooks are not implemented by this backend",
+            provider=self.identity.provider,
+            operation=Operation.WEBHOOK_VERIFICATION,
+        )
+
+    def parse_webhook(self, body: bytes) -> tuple[TrackingUpdate, ...]:
+        """Parse an already verified webhook body. Pure computation, no I/O."""
+        raise UnsupportedOperation(
+            "webhooks are not implemented by this backend",
+            provider=self.identity.provider,
+            operation=Operation.WEBHOOK_VERIFICATION,
         )
 
 

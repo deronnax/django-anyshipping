@@ -1,0 +1,39 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "Ship24 webhooks (tracking results and proof of delivery)",
+    "source": "https://docs.ship24.com/webhooks/specification ; https://docs.ship24.com/webhooks/authentication ; https://docs.ship24.com/webhooks/delivery ; https://docs.ship24.com/webhooks/proof-of-delivery",
+    "checked": "2026-12-10",
+    "note": "Shape follows the documented keys; fields the docs elide are modelled on the results endpoint."
+  },
+  "body": {
+    "trackings": [
+      {
+        "metadata": {
+          "generatedAt": "2026-01-07T11:30:00.000Z",
+          "messageId": "msg-synthetic-4",
+          "topic": "tracking/pod"
+        },
+        "tracker": {
+          "trackerId": "trk-synthetic-1",
+          "trackingNumber": "SYNTH24000001",
+          "shipmentReference": null,
+          "clientTrackerId": null,
+          "isSubscribed": true,
+          "createdAt": "2026-01-04T10:00:00.000Z"
+        },
+        "data": {
+          "status": "found",
+          "courier": {
+            "courierCode": "synthetic-post"
+          },
+          "content": {
+            "type": "application/pdf",
+            "text": null,
+            "downloadUrl": "https://pod.example.invalid/synthetic.pdf"
+          }
+        }
+      }
+    ]
+  }
+}

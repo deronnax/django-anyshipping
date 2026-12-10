@@ -15,6 +15,7 @@ from anyshipping import (
     Environment,
     Knowledge,
     Operation,
+    ProviderProtocolError,
     ProviderRef,
     PurchaseResult,
     PurchaseStatus,
@@ -31,6 +32,7 @@ from anyshipping import (
     TrackingEvent,
     TrackingRef,
     TrackingSnapshot,
+    TrackingUpdate,
     UnsupportedOperation,
 )
 from anyshipping.testing.data import domestic_request
@@ -74,6 +76,23 @@ class ThreadedTracking(SyncTrackingBackend):
 
     def get_status(self, ref: TrackingRef) -> TrackingSnapshot:
         return TrackingSnapshot(ref=ref, status=ShipmentStatus.UNKNOWN, retrieved_at=self.clock())
+
+
+class ForeignWebhookTracking(ThreadedTracking):
+    """Misbehaving plugin: authenticates anything and returns another account's update."""
+
+    capabilities: ClassVar[Capabilities] = Capabilities(
+        {Operation.TRACK: Knowledge.SUPPORTED, Operation.WEBHOOK_VERIFICATION: Knowledge.SUPPORTED}
+    )
+
+    def verify_webhook(self, headers: object) -> None:
+        return None
+
+    def parse_webhook(self, body: bytes) -> tuple[TrackingUpdate, ...]:
+        ref = TrackingRef(
+            provider="threaded", account="other", environment=Environment.TEST, tracker_id="t1"
+        )
+        return (TrackingUpdate(ref=ref, topic="t", received_at=self.clock()),)
 
 
 def shipping() -> ShippingClient:
@@ -159,3 +178,20 @@ def test_async_context_manager_on_backend() -> None:
             pass
 
     asyncio.run(run())
+
+
+def test_webhooks_unsupported_by_default_and_identity_checked() -> None:
+    t = TrackingClient.from_dsn(
+        "threaded://main", registry=Registry("tracking", extra={"threaded": ThreadedTracking})
+    )
+    for method, arg in (("verify_webhook", {}), ("parse_webhook", b"{}")):
+        with pytest.raises(UnsupportedOperation) as info:
+            getattr(t.backend, method)(arg)
+        assert info.value.operation == Operation.WEBHOOK_VERIFICATION
+    foreign = TrackingClient.from_dsn(
+        "threaded://main",
+        registry=Registry("tracking", extra={"threaded": ForeignWebhookTracking}),
+    )
+    with pytest.raises(ProviderProtocolError) as perr:
+        foreign.receive_webhook({}, b"{}")
+    assert perr.value.code == "backend_identity_violation"

@@ -157,3 +157,53 @@ def test_tasks_module_requires_django_6() -> None:  # pragma: no cover - Django 
 
     with pytest.raises(ImproperlyConfigured):
         import anyshipping.contrib.django.tasks  # noqa: F401
+
+
+def test_readme_webhook_view_with_django_request_headers() -> None:
+    """The README's Ship24 view: Django's case-insensitive ``request.headers`` works as is."""
+    require_optional("httpx")
+    import json
+
+    from django.http import HttpRequest, HttpResponse
+    from django.test import RequestFactory
+
+    from anyshipping import ProviderProtocolError, ShipmentStatus, WebhookAuthenticationError
+    from tests.support.http_mock import load_fixture
+
+    secret = "ship24-synthetic-webhook-secret"
+    stored: list[object] = []
+
+    def ship24_webhook(request: HttpRequest) -> HttpResponse:
+        with get_tracking_client("default") as client:
+            try:
+                updates = client.receive_webhook(request.headers, request.body)
+            except WebhookAuthenticationError:
+                return HttpResponse(status=401)
+            except ProviderProtocolError:
+                return HttpResponse(status=400)
+        stored.extend(updates)
+        return HttpResponse(status=204)
+
+    body = json.dumps(load_fixture("ship24", "webhook_events")["body"])
+    factory = RequestFactory()
+    tracking = {
+        "default": {
+            "DSN": "ship24://observability?mode=live",
+            "ALLOW_LIVE": True,
+            "OPTIONS": {"api_key": "ship24-synthetic-key", "webhook_secrets": [secret]},
+        }
+    }
+    with override_settings(TRACKING_BACKENDS=tracking):
+
+        def post(content: str, auth: str | None) -> int:
+            extra = {"HTTP_AUTHORIZATION": auth} if auth is not None else {}
+            request = factory.post("/hooks/ship24", content, "application/json", **extra)
+            return ship24_webhook(request).status_code
+
+        assert post(body, None) == 401
+        assert post(body, "Bearer wrong-secret") == 401
+        assert post("{", f"Bearer {secret}") == 400
+        assert stored == []
+        assert post(body, f"Bearer {secret}") == 204
+    (update,) = stored
+    assert update.status is ShipmentStatus.OUT_FOR_DELIVERY  # type: ignore[attr-defined]

@@ -54,6 +54,8 @@ be purchased with the exact request it was quoted for.
 - Purchase: `PENDING` / `PURCHASED` / `FAILED` / `UNKNOWN_OUTCOME`. `PURCHASED` requires a label document.
 - Physical shipment: `ShipmentStatus`. Unknown codes map to `UNKNOWN`.
 - Refund: `REQUESTED` / `PENDING` / `APPROVED` / `REJECTED` / `UNKNOWN`.
+- Pushed updates (`TrackingUpdate`) are partial: only the events of one message, possibly late, duplicated
+  or out of order. `status=None` means the message states no status.
 
 ## Failure semantics
 
@@ -88,3 +90,6 @@ Plugin authors reuse `anyshipping.testing.contracts` to prove conformance in bot
 - Document URLs are kept as locators, excluded from `repr`. Downloading requires the explicit
   `fetch_document` helper with an exact host allowlist.
 - Logs (`anyshipping.transport`, DEBUG) contain provider, method, path, status, attempt and duration only.
+- Inbound webhooks are authenticated before their body is parsed. Secrets are compared as SHA-256 digests
+  with `hmac.compare_digest`, against every configured secret without short-circuiting. The error never
+  says which check failed.

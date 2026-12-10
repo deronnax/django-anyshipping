@@ -62,7 +62,7 @@ after a cancelled purchase.
 | Asynchronous network I/O | `asyncio` + `httpx.AsyncClient` | `aquote`, `apurchase`, `aget_status`, … |
 | Background execution | Django Tasks (6.0+) with a third-party backend; Django ships no production worker | `contrib.django.tasks.refresh_tracking`, `reconcile_purchase` (read-only) |
 | Periodic scheduling | **not** Django Tasks; host cron, a task-backend scheduler, etc. | nothing (host-owned) |
-| Webhook processing | host web framework | not in v0.1 (separate authenticate and parse steps planned) |
+| Webhook processing | host web framework (view, storage, deduplication) | `TrackingClient.receive_webhook`: authenticates, then parses, with no I/O (Ship24) |
 
 - Django 5.2 LTS: settings, connections and system checks only.
 - `anyshipping.contrib.django.tasks` raises `ImproperlyConfigured` on Django < 6.0.

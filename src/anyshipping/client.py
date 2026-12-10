@@ -53,6 +53,7 @@ from anyshipping.models import (
     ShipmentRequest,
     TrackingRef,
     TrackingSnapshot,
+    TrackingUpdate,
 )
 from anyshipping.registry import Registry
 from anyshipping.tracking.base import TrackingBackend
@@ -444,16 +445,18 @@ class TrackingClient(_Facade):
             raise ConfigurationError("not a tracking backend", code="invalid_backend_kind")
         return cls(backend, clock=clock)
 
-    def _check_snapshot(self, snapshot: TrackingSnapshot) -> TrackingSnapshot:
-        r = snapshot.ref
+    def _check_result_ref(self, ref: TrackingRef, what: str) -> None:
         try:
-            self._check_identity(r.provider, r.account, r.environment)
+            self._check_identity(ref.provider, ref.account, ref.environment)
         except QuoteMismatch:
             raise ProviderProtocolError(
-                "backend returned a snapshot for another identity",
+                f"backend returned {what} for another identity",
                 provider=self.identity.provider,
                 code="backend_identity_violation",
             ) from None
+
+    def _check_snapshot(self, snapshot: TrackingSnapshot) -> TrackingSnapshot:
+        self._check_result_ref(snapshot.ref, "a snapshot")
         return snapshot
 
     def _pre(self, ref: TrackingRef) -> None:
@@ -490,6 +493,22 @@ class TrackingClient(_Facade):
         return await self._backend.aregister_tracker(
             tracking_number, carrier=carrier, idempotency_key=idempotency_key
         )
+
+    def receive_webhook(
+        self, headers: Mapping[str, str], body: bytes
+    ) -> tuple[TrackingUpdate, ...]:
+        """Authenticate, then parse, one inbound webhook request.
+
+        Raises :class:`~anyshipping.errors.WebhookAuthenticationError` before the body is
+        parsed when authentication fails. Pure computation without I/O, so it is also safe to
+        call from async views. Persisting and deduplicating updates is the host's job.
+        """
+        self._require(Operation.WEBHOOK_VERIFICATION)
+        self._backend.verify_webhook(headers)
+        updates = self._backend.parse_webhook(body)
+        for update in updates:
+            self._check_result_ref(update.ref, "an update")
+        return updates
 
 
 def _check_idempotency_key(key: object) -> None:

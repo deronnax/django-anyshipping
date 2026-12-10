@@ -72,6 +72,7 @@ __all__ = [
     "TrackingEvent",
     "TrackingRef",
     "TrackingSnapshot",
+    "TrackingUpdate",
 ]
 
 #: Upper bound for a single parcel's mass (1 tonne). Sanity bound only, not a carrier limit.
@@ -559,6 +560,28 @@ class TrackingSnapshot(_Model):
     """Deduplicated events, oldest first when ordering is known (see docs)."""
     estimated_delivery: date | None = None
     retrieved_at: AwareDatetime
+    warnings: tuple[Issue, ...] = ()
+
+
+class TrackingUpdate(_Model):
+    """A tracking update pushed by a provider (webhook message), after verification.
+
+    Unlike :class:`TrackingSnapshot`, an update is *partial*: ``events`` holds only the events
+    carried by this message. Messages may arrive late, out of order or more than once, so the
+    host merges them into its own records idempotently (by ``event_id`` / ``message_id``).
+    """
+
+    ref: TrackingRef
+    topic: str
+    """Provider message topic, kept verbatim (e.g. Ship24 ``tracking/events``)."""
+    message_id: str | None = None
+    """Provider message identifier; retries of the same message reuse it."""
+    generated_at: AwareDatetime | None = None
+    status: ShipmentStatus | None = None
+    """Shipment status stated by this message; ``None`` when the message states none."""
+    provider_status_code: str | None = None
+    events: tuple[TrackingEvent, ...] = ()
+    received_at: AwareDatetime
     warnings: tuple[Issue, ...] = ()
 
 

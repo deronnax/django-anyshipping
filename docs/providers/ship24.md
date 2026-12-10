@@ -1,6 +1,7 @@
-# Ship24 tracking adapter (`ship24://`) — read-only
+# Ship24 tracking adapter (`ship24://`) — read-only, plus inbound webhooks
 
-Status: **implemented for reading existing trackers; offline fixture-tested only.**
+Status: **implemented for reading existing trackers and receiving tracking webhooks; offline fixture-tested
+only.**
 
 ## Sources (checked 2026-12-09/10)
 
@@ -8,7 +9,9 @@ Status: **implemented for reading existing trackers; offline fixture-tested only
 - <https://docs.ship24.com/trackers> (endpoints; tracking numbers are not unique).
 - <https://docs.ship24.com/rate-limiter>.
 - The quotas page.
-- <https://docs.ship24.com/webhooks/authentication>.
+- Webhooks (checked 2026-12-10): <https://docs.ship24.com/webhooks/overview>,
+  <https://docs.ship24.com/webhooks/specification>, <https://docs.ship24.com/webhooks/authentication>,
+  <https://docs.ship24.com/webhooks/delivery> and <https://docs.ship24.com/webhooks/proof-of-delivery>.
 - OpenAPI `info.version` 1.0.0. The interactive API reference renders client-side and was not readable.
 
 ## Facts used
@@ -61,10 +64,50 @@ Status: **implemented for reading existing trackers; offline fixture-tested only
 
 - Tracker creation (`register_tracker`): it consumes paid quota, so it must be explicitly authorized. It is
   `UNSUPPORTED`.
-- Webhooks: Ship24 authenticates them with a static `Authorization: Bearer <webhook secret>` and supports a
-  7-day dual-secret rotation. When implemented, verification must be separate from parsing and use a
-  constant-time comparison.
+- Proof-of-delivery webhook content (topic `tracking/pod`): acknowledged, not interpreted.
 - Bulk tracking.
+
+## Webhooks
+
+Configure `OPTIONS["webhook_secrets"]`: one secret, or two during a rotation. A single string is accepted.
+More than two, duplicates, blanks and surrounding spaces are rejected.
+
+**Facts used:**
+- Every request carries `Authorization: Bearer <webhook secret>`. No HMAC signature of the body is
+  documented.
+- Rotation: the new secret is activated in the dashboard. The old one must stay accepted for 7 days, because
+  retries keep the secret their message was created with.
+- Body: `{"trackings": [{metadata: {generatedAt, messageId, topic}, tracker, shipment, events}]}`.
+  - By default one message carries one tracking and one event. Grouping is a support-enabled setting.
+  - Topics: `tracking/events` and `tracking/pod`.
+- Delivery:
+  - the receiver must answer 2xx within 15 s;
+  - failed deliveries are retried up to 20 times over several days with the same `messageId`;
+  - order is not guaranteed and duplicates are possible.
+- Optional sender IP: 54.161.7.2. The dashboard's test message comes from another address, so IP filtering
+  is left to the host.
+
+**Behaviour:**
+- `verify_webhook`:
+  - reads only the `Authorization` header; header names are case-insensitive, and two such headers are
+    rejected;
+  - requires the `Bearer` scheme and compares the token's SHA-256 digest with each secret's digest, using
+    `hmac.compare_digest`, without short-circuiting;
+  - raises `WebhookAuthenticationError` (`webhook_unauthorized`), or `ConfigurationError`
+    (`webhook_secret_missing`) when no secret is configured.
+- `parse_webhook` returns one `TrackingUpdate` per `trackings[]` item:
+  - bodies are limited to `max_webhook_bytes` (default 5 MB);
+  - `tracking/events`: events in message order, deduplicated, with no invented `sequence` or offset;
+    `status` comes from `shipment` when present, otherwise it is `None`;
+  - other topics: no events, `status=None` and an `unsupported_topic` warning, so the host can acknowledge
+    them without acting on them. The proof-of-delivery `downloadUrl` is not copied anywhere.
+- Malformed bodies raise `ProviderProtocolError`.
+
+**Not documented by Ship24, so not assumed:**
+- the full event and shipment field lists (the API reference renders client-side);
+- whether a message ever carries the full history;
+- the expected rejection status code;
+- the secret format.
 
 ## Privacy
 

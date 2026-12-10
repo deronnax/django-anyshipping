@@ -47,6 +47,7 @@ from anyshipping.errors import (
     QuoteMismatch,
     ShippingError,
     UnsupportedOperation,
+    WebhookAuthenticationError,
 )
 from anyshipping.models import (
     Address,
@@ -72,6 +73,7 @@ from anyshipping.models import (
     TrackingEvent,
     TrackingRef,
     TrackingSnapshot,
+    TrackingUpdate,
 )
 from anyshipping.registry import Registry
 from anyshipping.tracking.base import HttpTrackingBackend, SyncTrackingBackend, TrackingBackend
@@ -146,7 +148,9 @@ __all__ = [
     "TrackingEvent",
     "TrackingRef",
     "TrackingSnapshot",
+    "TrackingUpdate",
     "UnsupportedOperation",
+    "WebhookAuthenticationError",
     "__version__",
     "create_backend",
     "parse_dsn",
