@@ -316,7 +316,8 @@ How the test suite is set up:
 - **Network guard:** `pytest-socket` permits only loopback connections, which asyncio needs for its
   event-loop socket pair. Every other host is blocked, and `tests/unit/test_network_guard.py` proves it.
 - **Markers:** `unit`, `contract`, `provider`, `integration`, `sandbox`, `django`.
-- **Sandbox tests** are excluded by default and are not part of CI.
+- **Sandbox tests** are excluded by default and are not part of CI. EasyPost test-mode validation needs
+  explicit opt-in and a test key: see [docs/providers/easypost.md](docs/providers/easypost.md#sandbox-validation-opt-in-test-mode-only).
 - **Fixtures** are synthetic, documented-shape JSON in `tests/fixtures/`, with no real persons or traffic.
 - **CI** (`.github/workflows/ci.yml`) covers:
   - ruff and mypy;

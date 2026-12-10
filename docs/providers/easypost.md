@@ -123,4 +123,32 @@ The base URL is fixed and cannot be overridden.
 - `tests/providers/test_easypost.py` and the conformance suite (sync and async).
 - Fixtures in `tests/fixtures/easypost/` are **synthetic**, authored after the documented shapes. Negative
   fixtures cover 401, 422 with mixed `errors[]`, an error inside a 2xx, and a production-mode response.
-- No sandbox test was run.
+- No sandbox test has been run yet.
+
+### Sandbox validation (opt-in, test mode only)
+
+`tests/integration/test_easypost_sandbox.py` (marker `sandbox`) is excluded from default runs and from CI.
+It runs only when both variables are set:
+- `ANYSHIPPING_SANDBOX_APPROVED=1`;
+- `EASYPOST_TEST_API_KEY`, which must start with `EZTK`. Any other prefix aborts collection before a
+  single request is sent, and the key is never printed.
+
+```bash
+ANYSHIPPING_SANDBOX_APPROVED=1 EASYPOST_TEST_API_KEY="$(cat ~/.config/anyshipping/easypost-test-key)" \
+  uv run pytest -m sandbox tests/integration -v
+```
+
+What it does:
+- Only `api.easypost.com` (and loopback) is reachable; pytest-socket keeps every other host blocked.
+- Domestic US→US quote, explicit cheapest-USPS selection, purchase, `get_purchase` and refund, in sync and
+  in native async.
+- The same flow for an international US→CA shipment with customs. It records how EasyPost echoes customs
+  `value`/`weight` (open item 1) and the `forms[]` shape (item 2).
+- A test key behind a `?mode=live` DSN must raise `environment_mismatch`, and an invalid key must raise
+  `ProviderAuthenticationError`.
+- Three test-mode labels are bought and all are refunded. EasyPost does not charge test-mode labels.
+- Structural observations (paths with ids masked, status codes, headers present, rates, customs echo,
+  forms, fees, refund status) go to `reports/sandbox/easypost-observations.json`. Keys, names, addresses
+  and document URLs are never recorded.
+- Addresses are fictitious streets with real postal codes, 555-01xx phone numbers and `example.com`
+  mailboxes.
