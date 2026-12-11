@@ -1,8 +1,7 @@
 # EasyPost adapter (`easypost://`)
 
-Status: **implemented, offline fixture-tested only.** It has never been exercised against an EasyPost
-account by this project. Do not rely on it for production without a sanctioned sandbox validation (see
-"Open verification items").
+Status: **implemented; validated against EasyPost test mode on 2026-12-11** (see "Sandbox validation").
+It has never been used with a production key. Remaining open items are listed below.
 
 ## API and sources (checked 2026-12-09/10)
 
@@ -92,12 +91,18 @@ intent. A purchase that times out, breaks the connection after sending, or retur
   anything else → `UNKNOWN`.
 - Errors:
   - body `{"error": {"code", "message", "errors": [ {field, message, suggestion} | "string" ]}}` becomes
-    `issues`, with `code` = EasyPost error code;
-  - 401 → `ProviderAuthenticationError`; 402/403 → `ProviderPermissionError`; 429 →
-    `ProviderRateLimited`; other 4xx → `ProviderRejectedRequest`;
+    `issues`. The first issue carries the top-level EasyPost code. Field issues carry their own `code`
+    when present (e.g. `E.ADDRESS.NOT_FOUND`), otherwise the top-level code;
+  - 401, or 403 with an `APIKEY.*` code → `ProviderAuthenticationError`. EasyPost answers an unknown key
+    with 403 `APIKEY.INACTIVE` (observed);
+  - other 402/403 → `ProviderPermissionError`; 429 → `ProviderRateLimited`; other 4xx →
+    `ProviderRejectedRequest`;
   - 5xx/408 → `ProviderUnavailable` on reads, `OperationOutcomeUnknown` on mutations;
   - an `error` object inside a 2xx response is treated as a rejection;
-  - the request id is read from `x-ep-request-uuid` when present (header name not documented).
+  - the request id is read from `x-ep-request-uuid`, which every sandbox response carried.
+- Address verification: USPS verifies addresses **at purchase time, even in test mode**. A quote can
+  succeed and the purchase then fail with 422 `ADDRESS.VERIFY.FAILURE` (`E.ADDRESS.NOT_FOUND`). That is a
+  definite rejection (`ProviderRejectedRequest`), not an unknown outcome.
 
 ## Units, timeouts and limits
 
@@ -109,21 +114,36 @@ Defaults (all `OPTIONS`):
 
 The base URL is fixed and cannot be overridden.
 
-## Open verification items (need a sanctioned test-mode sandbox)
+## Sandbox findings (EasyPost test mode, 2026-12-11)
 
-1. Customs item `value` and `weight`: are they **line totals**? The adapter assumes yes.
-2. Exact `forms[]` shape and `form_type` values.
-3. `fees` semantics, if we ever want to populate `charged`.
-4. Request-id header name.
-5. Rate-limit behaviour (429 and `Retry-After` are not documented by EasyPost).
-6. Whether creating shipments in test mode has quota or cost implications.
+Run of `tests/integration/test_easypost_sandbox.py`: 5 passed, 3 test-mode labels bought and refunded.
+
+| Item | Finding |
+| --- | --- |
+| Routes and bodies | `POST /shipments` (201), `POST /shipments/{id}/buy` with `{"rate": {"id"}}` (200), `GET /shipments/{id}` (200) and `POST /shipments/{id}/refund` (200) behave as implemented, in sync and native async. |
+| Basic authentication | Accepted. |
+| `mode` | `"test"` on every object. A test key behind `?mode=live` is caught by the `environment_mismatch` guard. |
+| Rating errors | Carriers that cannot rate (DHL eCS needs `options.merchant_id` or a customs item `code`; Canada Post only rates from Canada) appear in `messages[]` with `type: rate_error`, giving `PARTIAL`. |
+| Refund | `refund_status: "submitted"` → `PENDING`. |
+| `forms[]` (item 2) | International purchase returned one form with `form_type: "commercial_invoice"`. Keys: `id`, `object`, `mode`, `form_type`, `form_url`, `submitted_electronically`, `created_at`, `updated_at`. |
+| `fees[]` (item 3) | `{type, amount, charged, refunded}` with `LabelFee` and `PostageFee`. Amounts are strings with 5 decimals and no currency field. After a submitted refund, `refunded` was still `false`. `charged` stays `None` until currency and refund semantics are confirmed. |
+| Request id (item 4) | `x-ep-request-uuid` is present on every response, errors included. |
+| Customs (item 1) | `customs_items[]` echoes what was sent: quantity 2, `value: "25.0"` (string), `weight: 14.2` (a number in responses). Storage is confirmed, but the line-total **semantics** are not; they rest on the documentation. |
+
+## Open verification items
+
+1. Customs `value` and `weight` semantics (line totals). They could be confirmed by reading a test-mode
+   commercial invoice; documents are not fetched by the tests.
+2. Rate limits: no 429 was observed. `Retry-After` support is still unverified.
+3. `fees` currency and refund semantics, before populating `charged`.
+4. Whether test-mode shipments created by quotes have quota implications.
 
 ## Testing
 
 - `tests/providers/test_easypost.py` and the conformance suite (sync and async).
 - Fixtures in `tests/fixtures/easypost/` are **synthetic**, authored after the documented shapes. Negative
   fixtures cover 401, 422 with mixed `errors[]`, an error inside a 2xx, and a production-mode response.
-- No sandbox test has been run yet.
+- Sandbox validation ran on 2026-12-11 (see "Sandbox findings").
 
 ### Sandbox validation (opt-in, test mode only)
 
@@ -150,5 +170,7 @@ What it does:
 - Structural observations (paths with ids masked, status codes, headers present, rates, customs echo,
   forms, fees, refund status) go to `reports/sandbox/easypost-observations.json`. Keys, names, addresses
   and document URLs are never recorded.
-- Addresses are fictitious streets with real postal codes, 555-01xx phone numbers and `example.com`
-  mailboxes.
+- USPS verifies addresses at purchase, so the US street addresses come from EasyPost's own official
+  client-library test fixtures (`EasyPost/examples`, `fixtures/client-library-fixtures.json`). Names, phones
+  (555-01xx) and mailboxes (`example.com`) are synthetic. The Canadian recipient is fictitious and was
+  accepted.

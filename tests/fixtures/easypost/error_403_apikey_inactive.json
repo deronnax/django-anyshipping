@@ -4,9 +4,10 @@
     "api": "EasyPost API v2",
     "source": "https://docs.easypost.com/docs/errors",
     "checked": "2026-12-09",
-    "negative": "bad key"
+    "negative": "bad key",
+    "observed": "2026-12-11, EasyPost test mode: an unknown key returns 403 APIKEY.INACTIVE (values synthetic)"
   },
-  "status": 401,
+  "status": 403,
   "headers": {
     "content-type": "application/json"
   },

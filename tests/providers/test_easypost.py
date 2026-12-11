@@ -164,7 +164,8 @@ async def test_environment_mismatch_fails_closed(mode: str) -> None:
     ("fixture", "exc", "code"),
     [
         ("error_422", ProviderRejectedRequest, "SHIPMENT.INVALID_PARAMS"),
-        ("error_401", ProviderAuthenticationError, "APIKEY.INACTIVE"),
+        ("error_403_apikey_inactive", ProviderAuthenticationError, "APIKEY.INACTIVE"),
+        ("error_422_address_verify", ProviderRejectedRequest, "ADDRESS.VERIFY.FAILURE"),
         ("error_in_success_envelope", ProviderRejectedRequest, "SYNTHETIC.ERROR"),
     ],
 )
@@ -179,6 +180,12 @@ async def test_error_mapping(mode: str, fixture: str, exc: type[Exception], code
         issues = err.issues  # type: ignore[attr-defined]
         assert [i.field_path for i in issues] == [None, "to_address.zip", None]
         assert issues[2].message == "Synthetic plain string error"
+    if fixture == "error_422_address_verify":
+        issues = err.issues  # type: ignore[attr-defined]
+        assert [(i.code, i.field_path) for i in issues] == [
+            ("ADDRESS.VERIFY.FAILURE", None),
+            ("E.ADDRESS.NOT_FOUND", "address"),
+        ]
 
 
 @MODES

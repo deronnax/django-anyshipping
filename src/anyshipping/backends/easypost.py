@@ -267,7 +267,7 @@ class EasyPostBackend(HttpShippingBackend):
                 if isinstance(entry, Mapping):
                     issues.append(
                         Issue(
-                            code=code or "field_error",
+                            code=opt_str(entry.get("code")) or code or "field_error",
                             message=opt_str(entry.get("message")) or "",
                             field_path=opt_str(entry.get("field")),
                             source=IssueSource.PROVIDER,
@@ -278,7 +278,9 @@ class EasyPostBackend(HttpShippingBackend):
                         Issue(code=code or "error", message=entry, source=IssueSource.PROVIDER)
                     )
         cls: type[ProviderError]
-        if resp.status == 401:
+        # An unknown or deactivated key is answered with 403 APIKEY.INACTIVE (observed in test
+        # mode), so the error code, not only the status, identifies credential failures.
+        if resp.status == 401 or (resp.status == 403 and (code or "").startswith("APIKEY.")):
             cls, message = ProviderAuthenticationError, "authentication failed"
         elif resp.status in (402, 403):
             cls, message = ProviderPermissionError, "operation not permitted"

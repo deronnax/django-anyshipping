@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "synthetic": true,
+    "api": "EasyPost API v2",
+    "source": "shape observed in EasyPost test mode on 2026-12-11 (POST /shipments/{id}/buy); messages synthetic",
+    "checked": "2026-12-11",
+    "negative": "address verification failure at purchase"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": {
+      "code": "ADDRESS.VERIFY.FAILURE",
+      "message": "Synthetic: unable to verify address.",
+      "errors": [
+        {
+          "code": "E.ADDRESS.NOT_FOUND",
+          "field": "address",
+          "message": "Synthetic: address not found",
+          "suggestion": null
+        }
+      ]
+    }
+  }
+}

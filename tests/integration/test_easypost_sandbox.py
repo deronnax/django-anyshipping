@@ -10,8 +10,11 @@ Never runs by default or in CI. Running it needs:
 Test-mode labels are not charged and every label bought here is refunded. Only the EasyPost API
 host is reachable; every other host stays blocked by pytest-socket.
 
-Addresses use fictitious streets with real postal codes (needed for rating), fictional
-555-01xx phone numbers and ``example.com`` mailboxes. No real person's details are used.
+USPS verifies addresses at purchase time, even in test mode, so the US street addresses are the
+ones EasyPost publishes for exactly this purpose in its official client-library test fixtures
+(``EasyPost/examples``, ``fixtures/client-library-fixtures.json``: ``ca_address_1`` without its unit
+and ``ca_address_2``). Names, phones (555-01xx) and mailboxes (``example.com``) are synthetic. No
+real person's details are used.
 
 Structural observations (no keys, addresses or document URLs) are written to
 ``reports/sandbox/easypost-observations.json`` to settle the open items listed in
@@ -79,22 +82,22 @@ SENDER = Party(
     email="sender@example.com",
     address=Address(
         country_code="US",
-        lines=("100 Example Street",),
+        lines=("388 Townsend St",),
         city="San Francisco",
         administrative_area="CA",
-        postal_code="94105",
+        postal_code="94107",
     ),
 )
 RECIPIENT_US = Party(
     name="Sandbox Recipient (synthetic)",
-    phone="212-555-0100",
+    phone="310-555-0100",
     email="recipient@example.com",
     address=Address(
         country_code="US",
-        lines=("200 Sample Avenue",),
-        city="New York",
-        administrative_area="NY",
-        postal_code="10001",
+        lines=("179 N Harbor Dr",),
+        city="Redondo Beach",
+        administrative_area="CA",
+        postal_code="90277",
     ),
 )
 RECIPIENT_CA = Party(
