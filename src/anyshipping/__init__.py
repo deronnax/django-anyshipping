@@ -78,7 +78,7 @@ from anyshipping.models import (
 from anyshipping.registry import Registry
 from anyshipping.tracking.base import HttpTrackingBackend, SyncTrackingBackend, TrackingBackend
 
-__version__ = "0.1.0a1"
+__version__ = "0.1.0a2.dev0"
 
 __all__ = [
     "DSN",
