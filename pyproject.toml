@@ -23,10 +23,19 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
     "Framework :: Pydantic :: 2",
     "Typing :: Typed",
 ]
 dependencies = ["pydantic>=2.9,<3"]
+
+[project.urls]
+Homepage = "https://github.com/deronnax/django-anyshipping"
+Documentation = "https://github.com/deronnax/django-anyshipping/tree/main/docs"
+Repository = "https://github.com/deronnax/django-anyshipping"
+Issues = "https://github.com/deronnax/django-anyshipping/issues"
+Changelog = "https://github.com/deronnax/django-anyshipping/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 http = ["httpx>=0.27,<1"]

@@ -5,8 +5,8 @@ provider accounts with DSN-like strings, request quotes, **explicitly** select o
 retrieve documents, and follow shipment status, using either **sync or async** APIs, with an optional thin
 **Django** integration.
 
-> Status: **pre-alpha (0.1.0.dev0)**. The name `anyshipping` is provisional and nothing is published. No
-> adapter has been validated against a live provider account; see [Known limitations](#known-limitations).
+> Status: **pre-alpha**. The name `anyshipping` is provisional. Only the EasyPost adapter has been validated
+> against a provider (EasyPost test mode); see [Known limitations](#known-limitations).
 
 - Framework-independent core: Pydantic v2 models, `Decimal` money, grams/millimetres, typed errors.
 - Sync **and native async** (`quote` / `aquote`, …). Each provider is implemented once, as sans-I/O flows
@@ -17,7 +17,7 @@ retrieve documents, and follow shipment status, using either **sync or async** A
   - `shippo` (experimental, fixture-only);
   - tracking: `fake` and `ship24` (read-only).
 - Plugins through standard entry points, plus a reusable conformance suite for plugin authors.
-- Migration helpers for **Karrio** users ([guide](docs/migrating-from-karrio.md)).
+- Migration helpers for **Karrio** users ([guide](https://github.com/deronnax/django-anyshipping/blob/main/docs/migrating-from-karrio.md)).
 
 ## Install
 
@@ -131,9 +131,9 @@ Static capabilities say what an adapter *implements*, never what a given shipmen
 | `ship24` | yes | yes | no (paid quota) | inbound, authenticated | native (webhooks: no I/O) |
 
 Provider details, sources and assumptions:
-- [EasyPost](docs/providers/easypost.md);
-- [Shippo](docs/providers/shippo.md);
-- [Ship24](docs/providers/ship24.md).
+- [EasyPost](https://github.com/deronnax/django-anyshipping/blob/main/docs/providers/easypost.md);
+- [Shippo](https://github.com/deronnax/django-anyshipping/blob/main/docs/providers/shippo.md);
+- [Ship24](https://github.com/deronnax/django-anyshipping/blob/main/docs/providers/ship24.md).
 
 ## Errors and lifecycles
 
@@ -262,7 +262,7 @@ Django Tasks gives background execution only:
 - it does not schedule periodic refreshes (use your scheduler);
 - it does not handle webhooks.
 
-There is intentionally no purchase task. See [ADR 0002](docs/adr/0002-sync-async-and-django-tasks.md).
+There is intentionally no purchase task. See [ADR 0002](https://github.com/deronnax/django-anyshipping/blob/main/docs/adr/0002-sync-async-and-django-tasks.md).
 
 **Webhooks (Ship24)**: anyshipping authenticates and parses; the view, storage and deduplication stay in
 your code. `receive_webhook` checks the `Authorization` header first and never parses an unauthenticated
@@ -317,7 +317,7 @@ How the test suite is set up:
   event-loop socket pair. Every other host is blocked, and `tests/unit/test_network_guard.py` proves it.
 - **Markers:** `unit`, `contract`, `provider`, `integration`, `sandbox`, `django`.
 - **Sandbox tests** are excluded by default and are not part of CI. EasyPost test-mode validation needs
-  explicit opt-in and a test key: see [docs/providers/easypost.md](docs/providers/easypost.md#sandbox-validation-opt-in-test-mode-only).
+  explicit opt-in and a test key: see [docs/providers/easypost.md](https://github.com/deronnax/django-anyshipping/blob/main/docs/providers/easypost.md#sandbox-validation-opt-in-test-mode-only).
 - **Fixtures** are synthetic, documented-shape JSON in `tests/fixtures/`, with no real persons or traffic.
 - **CI** (`.github/workflows/ci.yml`) covers:
   - ruff and mypy;
@@ -365,6 +365,11 @@ requirements.
 Only the fields each provider needs are sent. Using a real provider requires proper authorization and
 data-protection arrangements with that provider. Label URLs are private: do not expose them to unrelated
 users. This library is not compliance advice.
+
+## Releases
+
+See the [changelog](https://github.com/deronnax/django-anyshipping/blob/main/CHANGELOG.md) and the
+[release process](https://github.com/deronnax/django-anyshipping/blob/main/docs/releasing.md).
 
 ## License
 

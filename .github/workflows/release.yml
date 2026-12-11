@@ -1,0 +1,96 @@
+# Release to TestPyPI, then PyPI, with Trusted Publishing (OIDC): no API token is stored anywhere.
+# Trigger: push a tag "vX.Y.Z..." that equals the version in pyproject.toml. Both publish jobs run in
+# protected GitHub environments ("testpypi", "pypi") that require a manual approval.
+# See docs/releasing.md. Third-party actions are pinned to reviewed commit SHAs.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.13.13"
+
+jobs:
+  build:
+    name: Verify, build and check distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+          enable-cache: false # never restore a cache into a release build
+      - name: Tag must match the project version and must not be a dev release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/check_release_version.py "$TAG"
+      - name: Full offline test suite
+        run: |
+          uv sync --locked --all-extras
+          uv run pytest -p no:cacheprovider
+      - name: Build sdist, then wheel from the sdist
+        run: uv build --no-sources
+      - run: uvx twine check --strict dist/*
+      - name: Install wheel in fresh environments outside the checkout and smoke-test
+        run: |
+          WHEEL="$(ls "$PWD"/dist/*.whl)"
+          cp tests/packaging/smoke.py "$RUNNER_TEMP/smoke.py"
+          cd "$RUNNER_TEMP"
+          uv venv core --python 3.12
+          uv pip install --python core/bin/python "$WHEEL"
+          core/bin/python -I smoke.py
+          uv venv full --python 3.15
+          uv pip install --python full/bin/python "anyshipping[all] @ file://$WHEEL"
+          full/bin/python -I smoke.py --extras
+      - name: Checksums
+        run: sha256sum dist/* | tee "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/anyshipping
+    permissions:
+      id-token: write # Trusted Publishing only; no other permission
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish to PyPI
+    needs: testpypi
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/anyshipping
+    permissions:
+      id-token: write # Trusted Publishing only; no other permission
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
