@@ -49,7 +49,7 @@ guide (`CARRIER_INTEGRATION_GUIDE.md`) and the published wheels `karrio 2026.1.3
 ### Package name
 
 `anyshipping` and `django-anyshipping` returned HTTP 404 on PyPI on 2026-12-09, so neither is taken. The
-name stays **provisional**. Nothing has been published.
+name was provisional until it was confirmed on 2026-12-11 for the first release (`0.1.0a1`).
 
 ## Decision
 

@@ -5,7 +5,7 @@ provider accounts with DSN-like strings, request quotes, **explicitly** select o
 retrieve documents, and follow shipment status, using either **sync or async** APIs, with an optional thin
 **Django** integration.
 
-> Status: **pre-alpha**. The name `anyshipping` is provisional. Only the EasyPost adapter has been validated
+> Status: **alpha** (`0.1.0a1`); public APIs may still change. Only the EasyPost adapter has been validated
 > against a provider (EasyPost test mode); see [Known limitations](#known-limitations).
 
 - Framework-independent core: Pydantic v2 models, `Decimal` money, grams/millimetres, typed errors.
@@ -13,7 +13,7 @@ retrieve documents, and follow shipment status, using either **sync or async** A
   driven by `httpx.Client` or `httpx.AsyncClient`.
 - Built-ins:
   - `fake` (deterministic, in-memory);
-  - `easypost` (fixture-tested);
+  - `easypost` (fixture-tested and validated against EasyPost test mode);
   - `shippo` (experimental, fixture-only);
   - tracking: `fake` and `ship24` (read-only).
 - Plugins through standard entry points, plus a reusable conformance suite for plugin authors.

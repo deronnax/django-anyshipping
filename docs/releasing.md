@@ -8,9 +8,8 @@ default.
 ## Before the first release (one-time)
 
 1. **Confirm the decisions** that publication makes durable:
-   - the distribution name `anyshipping`, still provisional; it was free on PyPI and TestPyPI on
-     2026-12-11;
-   - the licence: MIT.
+   - the distribution name `anyshipping` (confirmed on 2026-12-11; it was free on PyPI and TestPyPI);
+   - the licence: MIT (confirmed).
 2. **PyPI**: on <https://pypi.org/manage/account/publishing/>, add a *pending publisher*:
    - project `anyshipping`, owner `deronnax`, repository `django-anyshipping`;
    - workflow `release.yml`, environment `pypi`.

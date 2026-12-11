@@ -5,7 +5,9 @@ The project is pre-alpha: public APIs may change between releases.
 
 ## Unreleased
 
-First public release candidate (not published yet).
+## 0.1.0a1 (2026-12-11)
+
+First public alpha release.
 
 ### Added
 
