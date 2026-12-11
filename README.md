@@ -334,8 +334,7 @@ How the test suite is set up:
 
 - **Limited live validation.** EasyPost was validated against its test mode on 2026-12-11 (quote, purchase,
   reconciliation and refund, domestic and international). Shippo and Ship24 are tested against synthetic
-  fixtures only. Open questions are listed per provider (e.g. the semantics of EasyPost customs item value
-  and weight).
+  fixtures only. Open questions are listed per provider (e.g. EasyPost rate limits and fee semantics).
 - **Shippo is experimental** and lacks customs. Its ambiguous purchases need manual review because no
   verified lookup exists.
 - **Not implemented in v0.1:**

@@ -171,7 +171,8 @@ class EasyPostBackend(HttpShippingBackend):
             raise unsupported_field(_PROVIDER, "customs.invoice_number", Operation.QUOTE)
         items = []
         for item in customs.items:
-            # EasyPost customs item "value" and "weight" are line totals (see provider doc).
+            # EasyPost customs item "value" and "weight" are line totals (confirmed on a test-mode
+            # commercial invoice, see provider doc).
             line: dict[str, object] = {
                 "description": item.description,
                 "quantity": item.quantity,

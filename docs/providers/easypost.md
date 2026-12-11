@@ -120,6 +120,7 @@ Run of `tests/integration/test_easypost_sandbox.py`: 5 passed, 3 test-mode label
 
 | Item | Finding |
 | --- | --- |
+| Commercial invoice | Downloaded once, manually, from the test-mode `form_url` (host `easypost-files.s3-us-west-2.amazonaws.com`) to read the customs values. It is not stored in the repository. |
 | Routes and bodies | `POST /shipments` (201), `POST /shipments/{id}/buy` with `{"rate": {"id"}}` (200), `GET /shipments/{id}` (200) and `POST /shipments/{id}/refund` (200) behave as implemented, in sync and native async. |
 | Basic authentication | Accepted. |
 | `mode` | `"test"` on every object. A test key behind `?mode=live` is caught by the `environment_mismatch` guard. |
@@ -128,15 +129,13 @@ Run of `tests/integration/test_easypost_sandbox.py`: 5 passed, 3 test-mode label
 | `forms[]` (item 2) | International purchase returned one form with `form_type: "commercial_invoice"`. Keys: `id`, `object`, `mode`, `form_type`, `form_url`, `submitted_electronically`, `created_at`, `updated_at`. |
 | `fees[]` (item 3) | `{type, amount, charged, refunded}` with `LabelFee` and `PostageFee`. Amounts are strings with 5 decimals and no currency field. After a submitted refund, `refunded` was still `false`. `charged` stays `None` until currency and refund semantics are confirmed. |
 | Request id (item 4) | `x-ep-request-uuid` is present on every response, errors included. |
-| Customs (item 1) | `customs_items[]` echoes what was sent: quantity 2, `value: "25.0"` (string), `weight: 14.2` (a number in responses). Storage is confirmed, but the line-total **semantics** are not; they rest on the documentation. |
+| Customs (item 1) | **Confirmed: `value` and `weight` are line totals.** Sent: quantity 2, `value: "25.0"`, `weight: "14.2"` oz (2 × 200 g). The test-mode commercial invoice shows unit value 12.50 USD, subtotal 25.00 USD, line weight 0.89 lb and total net weight 0.888 lb (= 14.2 oz). Responses echo `value` as a string and `weight` as a number. |
 
 ## Open verification items
 
-1. Customs `value` and `weight` semantics (line totals). They could be confirmed by reading a test-mode
-   commercial invoice; documents are not fetched by the tests.
-2. Rate limits: no 429 was observed. `Retry-After` support is still unverified.
-3. `fees` currency and refund semantics, before populating `charged`.
-4. Whether test-mode shipments created by quotes have quota implications.
+1. Rate limits: no 429 was observed. `Retry-After` support is still unverified.
+2. `fees` currency and refund semantics, before populating `charged`.
+3. Whether test-mode shipments created by quotes have quota implications.
 
 ## Testing
 
